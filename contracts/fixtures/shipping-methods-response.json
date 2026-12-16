@@ -5,22 +5,25 @@
     "description": "Fast and sustainable deliveries using ZEV",
     "price": {
       "currency": "TZS",
-      "excl_tax": "2000.00",
-      "incl_tax": "2000.00"
+      "excl_tax": 2000.0,
+      "incl_tax": 2000.0
     },
     "is_discounted": false,
     "kind": "courier",
-    "expires_at": 1781299200.0,
+    "expires_at": 4102444800.0,
     "display_currency": "TZS",
     "display_price_incl_tax": 2000.0,
-    "exchange_rate": null,
+    "exchange_rate": "1",
     "fulfilment_address": {
       "id": 7,
       "line1": "Near WH",
       "city": "Dar es Salaam",
       "location": {
         "type": "Point",
-        "coordinates": [39.219, -6.801]
+        "coordinates": [
+          39.219,
+          -6.801
+        ]
       },
       "distance_km": 1.24,
       "is_default": false
@@ -35,22 +38,25 @@
     "description": "You will pickup the goods at the store yourself",
     "price": {
       "currency": "TZS",
-      "excl_tax": "0.00",
-      "incl_tax": "0.00"
+      "excl_tax": 0.0,
+      "incl_tax": 0.0
     },
     "is_discounted": false,
     "kind": "pickup",
     "expires_at": null,
     "display_currency": "TZS",
     "display_price_incl_tax": 0.0,
-    "exchange_rate": null,
+    "exchange_rate": "1",
     "fulfilment_address": {
       "id": 7,
       "line1": "Near WH",
       "city": "Dar es Salaam",
       "location": {
         "type": "Point",
-        "coordinates": [39.219, -6.801]
+        "coordinates": [
+          39.219,
+          -6.801
+        ]
       },
       "distance_km": 1.24,
       "is_default": false
@@ -63,7 +69,10 @@
       "city": "Dar es Salaam",
       "location": {
         "type": "Point",
-        "coordinates": [39.219, -6.801]
+        "coordinates": [
+          39.219,
+          -6.801
+        ]
       },
       "distance_km": 1.24,
       "is_default": false

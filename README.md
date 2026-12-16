@@ -2,7 +2,7 @@
 
 Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout, payment capture, orders, and digital downloads.
 
-**Single-partner scope:** send `X-Partner-Id: {PARTNER_ID}` on every shop call. FikaChu provisions the store.
+**Single-partner scope:** use the store ID or code supplied for your integration. FikaChu provisions the store and provides the API host, partner identifier, and (if sign-in is needed) OIDC client details.
 
 | Path | What |
 |------|------|
@@ -16,6 +16,9 @@ Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with *
 | [contracts/DIGITAL-ASSETS.md](contracts/DIGITAL-ASSETS.md) | Digital downloads |
 | [contracts/ORDERS.md](contracts/ORDERS.md) | Order history, receipt, resume payment |
 | [contracts/AUTH-SCREENS.md](contracts/AUTH-SCREENS.md) | Headers per screen |
+| [contracts/GLOSSARY.md](contracts/GLOSSARY.md) | API terms in plain language |
+| [contracts/ENDPOINTS.md](contracts/ENDPOINTS.md) | Single-store customer endpoint quick reference |
+| [contracts/openapi-storefront.yaml](contracts/openapi-storefront.yaml) | Pinned OpenAPI subset checked against the endpoint allowlist |
 | [contracts/](contracts/) | Endpoints, errors, production, checklist |
 | [contracts/fixtures/](contracts/fixtures/) | Example JSON payloads |
 | [docs/examples/](docs/examples/) | TypeScript and curl patterns |
@@ -23,43 +26,47 @@ Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with *
 
 ## Install as a Cursor skill
 
+Clone the repository URL you were given, then link it:
+
 ```bash
-git clone https://github.com/fikachu/fikashop-storefront-skills.git
+git clone <storefront-skills-repo-url> fikashop-storefront-skills
 ln -sf "$(pwd)/fikashop-storefront-skills" ~/.cursor/skills/fikashop-storefront-skills
 ```
 
-In the fikashop monorepo (optional):
+Or link it into any project that should use it:
 
 ```bash
-ln -sf "$(pwd)/fikashop-storefront-skills" .cursor/skills/fikashop-storefront-skills
+ln -sf /path/to/fikashop-storefront-skills .cursor/skills/fikashop-storefront-skills
 ```
 
 ## For humans vs agents
 
 | Audience | Start here |
 |----------|------------|
-| Developers | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) → [docs/storefront-integration.md](docs/storefront-integration.md) |
+| Developers | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
 | Coding agents | [SKILL.md](SKILL.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
 
 ## Prerequisites
 
-- `{PARTNER_ID}` (numeric id or partner `code`) from FikaChu
-- `{API_BASE}` (e.g. `https://api.fikachu.com`)
+- `{PARTNER_ID}` (numeric ID or store `code`) from the organization providing your integration details
+- `{API_BASE}` (default reference host: `https://api.fikashop.app`; use your assigned host if different)
 - OIDC public client at `https://oidc.fikachu.com` with PKCE redirect URI
+
+The public API does not provide self-service storefront/partner onboarding. Ask the person or organisation operating your store for these values before building the integration.
 
 ## Quick start
 
-1. Configure `API_BASE`, `PARTNER_ID`, OIDC client.
+1. Configure the API host and store identifier supplied for your integration; configure OIDC only if your storefront needs customer sign-in.
 2. Create/persist `Session-Id: SID:ANON:{hostname}:{uuid}`.
-3. `GET /shop/api/partners/{PARTNER_ID}/categories/` → menu.
+3. `GET /shop/api/partners/{PARTNER_ID}/` → store profile + gating fields, and `GET …/categories/` → menu (categories only).
 4. `POST /shop/api/basket/add-product/` → cart.
 5. `POST /shop/api/basket/shipping-methods/` with address + `location`.
-6. Login → `GET /shop/api/start-session/` (same UUID, `AUTH`).
-7. `POST /shop/api/checkout/` → order.
-8. If `order.payments.length > 0` → `POST /payments/process/{reference}/`.
+6. If sign-in is required, complete OIDC and call `GET /shop/api/start-session/` with the same UUID.
+7. Load available payment methods, then `POST /shop/api/checkout/` with a stable `Idempotency-Key`.
+8. If `order.payments.length > 0` → `POST /payments/process/{reference}/`; otherwise show confirmation. Keep `guest_access_token` for guest-order access.
 
 See [contracts/CHECKLIST.md](contracts/CHECKLIST.md) for the full QA list.
 
-This skill pack is **self-contained**: guides, contracts, fixtures, and examples live in this repo. Use `{API_BASE}/docs/` for live OpenAPI schemas.
+This skill pack is **self-contained**: guides, contracts, fixtures, and examples live in this repo. Use `{API_BASE}/docs/` for the deployment's live OpenAPI schema. The examples are integration patterns; replace sample partner IDs and addresses with values supplied for your store.
 
 MIT — [LICENSE](LICENSE)

@@ -1,0 +1,32 @@
+{
+  "page": 1,
+  "is_paginated": true,
+  "next": null,
+  "previous": null,
+  "count": 2,
+  "total_pages": 1,
+  "results": [
+    {
+      "id": 10,
+      "name": "Mains",
+      "slug": "mains",
+      "breadcrumbs": "mains",
+      "children": [
+        {
+          "id": 11,
+          "name": "Burgers",
+          "slug": "burgers",
+          "breadcrumbs": "mains/burgers",
+          "children": []
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Drinks",
+      "slug": "drinks",
+      "breadcrumbs": "drinks",
+      "children": []
+    }
+  ]
+}

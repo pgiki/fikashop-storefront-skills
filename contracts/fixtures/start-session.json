@@ -8,5 +8,12 @@
     "phone": "+255712345678",
     "is_phone_verified": true
   },
-  "basket_id": 17
+  "basket_id": 17,
+  "baskets": [
+    {
+      "partner_id": 1,
+      "basket_id": 17,
+      "num_items": 2
+    }
+  ]
 }

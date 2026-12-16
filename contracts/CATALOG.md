@@ -10,12 +10,12 @@ Product discovery for single-partner storefronts. Full examples: [docs/storefron
 | `size` | `15` | Page size (default `15`, max `10000`) |
 | `search` | `burger` | Full-text search |
 | `structure` | `standalone` | Filter product structure (parent/child/bundle — see OpenAPI) |
-| `partner` | `1` | Filter products stocked for this partner |
+| `partner` | `{PARTNER_ID}` | **Required** on list calls: only products with a priced, in-stock record for this partner are returned |
 | `is_public` | `true` | Public catalog only |
 | `categories__id` | `10` | Filter by category id |
-| `range` | `7` or `lunch-specials` | Public product group (Oscar range) id or slug; requires partner scope |
+| `range` | `7` or `lunch-specials` | Public product collection ID or slug; requires partner scope |
 
-Always send `X-Partner-Id`. For a fixed single-store site, the header alone is usually sufficient; add `partner` when mirroring the reference mobile client.
+Send `X-Partner-Id` on every shop call, **and** `?partner={PARTNER_ID}` on `/products/` and `/ranges/` list calls. The header alone does **not** filter the product list — without the query parameter you get the unscoped public catalogue across all stores. Unknown partner values return an empty list (`200`, `count: 0`), never the global catalogue.
 
 ## Category navigation
 

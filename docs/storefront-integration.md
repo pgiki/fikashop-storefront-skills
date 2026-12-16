@@ -1,8 +1,10 @@
+<!-- synced from fikashop-api/docs/storefront-integration.md @ 269d53dde829b5a7ecb12bc373860477f2a5e3a3+dirty — run scripts/sync-integration-doc.sh to refresh -->
+
 # Fikashop API — Third-Party Storefront Integration Guide
 
 This guide is for developers building **custom storefront websites** (web or mobile) that integrate with the Fikashop commerce API. It follows one customer journey end to end: browse a partner store, configure products, check out, pay, and view orders.
 
-**Scoped integration:** You do **not** register or onboard partners through this API. FikaChu provisions the store and gives you a `{PARTNER_ID}` (and optionally a partner `code`). Send `X-Partner-Id: {PARTNER_ID}` on every shop request (see [§1 Setup](#1-setup)).
+**Scoped integration:** You do **not** register or onboard stores through this API. FikaChu provisions the store and gives you a `{PARTNER_ID}` (and optionally a partner `code`). Send `X-Partner-Id: {PARTNER_ID}` on partner-scoped storefront requests (see [§1 Setup](#1-setup)).
 
 ---
 
@@ -10,7 +12,7 @@ This guide is for developers building **custom storefront websites** (web or mob
 
 Read sections **in order** the first time. Use [Appendix A](#appendix-a-catalog-query-parameters), [Appendix D](#appendix-d-reference-implementation-map), [Appendix E](#appendix-e-production-considerations), and [§12](#12-error-reference) as lookups while building.
 
-**Example store:** All samples use **Demo Kitchen** (`{PARTNER_ID}` = `1`, host `api.fikashop.app`) unless noted otherwise.
+**Example values:** Some response payloads use a fictional **Demo Kitchen** store to make examples concrete. It is **not** a real partner on the reference host (`https://api.fikashop.app`) — `X-Partner-Id: 1` and `?partner=1` return a 404 store page or an empty catalogue. In every request example, replace `{PARTNER_ID}` with the numeric ID or store `code` supplied for your own store, and use the API host you were assigned.
 
 ### Three API roots
 
@@ -28,8 +30,8 @@ Read sections **in order** the first time. Use [Appendix A](#appendix-a-catalog-
 | Resource             | Location                                                                                                              |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | OpenAPI (schemas)    | `{API_BASE}/docs/`                                                                                                    |
-| Screen-to-API map    | [`fikashop-storefront-skills/docs/reference-client-map.md`](../../fikashop-storefront-skills/docs/reference-client-map.md) |
-| Standalone invoicing | Out of scope for storefront checkout — coordinate with your FikaChu operator if you sell invoice-backed products      |
+| Screen-to-API map    | [reference-client-map.md](reference-client-map.md) |
+| Standalone invoicing | Separate invoice API and integration flow; not part of standard storefront checkout |
 
 
 **Client vs this guide:** Options may use option **code** or numeric **id**. See [Appendix D](#appendix-d-reference-implementation-map) for screen-to-endpoint mapping.
@@ -42,11 +44,11 @@ Build your UI around this flow. The **Storefront screen** column shows typical r
 | Phase      | Storefront screen           | API calls                                                                          | Client module                                                                 |
 | ---------- | --------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | Bootstrap  | Splash / app init           | Persist `Session-Id`; optional `GET /auth/api/user/` after login                   | `HttpClient`, `AuthStore` — [§1.5](#15-client-bootstrap-and-environment)      |
-| Store home | Partner menu                | `GET /partners/{PARTNER_ID}/categories/`                                           | `PartnerHomeScreen`, `CatalogStore` — [§3](#3-partner-store-homepage)        |
-| Collections | Product groups (optional)  | `GET /ranges/?partner=…`, `GET /products/?range={id}`                              | Optional curated shelves — [§4.4](#44-product-groups-ranges)                 |
+| Store home | Store profile + menu        | `GET /partners/{PARTNER_ID}/` (profile/gating) + `GET /partners/{PARTNER_ID}/categories/` (menu) | `PartnerHomeScreen`, `CatalogStore` — [§3](#3-partner-store-homepage)        |
+| Collections | Product groups (optional)  | `GET /ranges/?partner=…`, `GET /products/?partner={PARTNER_ID}&range={id}`                              | Optional curated shelves — [§4.4](#44-product-groups-ranges)                 |
 | Product    | Product detail              | `GET /products/{id}/`                                                              | `ProductDetailScreen` — [§4](#4-browsing-the-menu)                            |
-| Cart       | `/cart`                     | `GET /basket/`, `PATCH`/`DELETE` lines; optional `POST /basket/add-voucher/` | `CartScreen`, `BasketStore` — [§6](#6-cart-management)                        |
-| Address    | Address picker              | Client geocode/cache; then `POST /basket/shipping-methods/`                        | `AddressScreen`, `CheckoutStore` — [§7](#7-shipping-address-and-methods)        |
+| Cart       | `/cart`                     | `GET /basket/`, `PATCH`/`DELETE` lines; optional `POST /basket/add-voucher/` and `DELETE /basket/vouchers/{code}/` | `CartScreen`, `BasketStore` — [§6](#6-cart-management)                        |
+| Address    | Address picker              | Client geocode/cache; then `POST /basket/shipping-methods/`                        | `AddressScreen`, `CheckoutStore` — [§7](#7-shipping-address--methods)        |
 | Checkout   | `/checkout`                 | `GET …/payment-methods/available/`, `POST …/shipping-methods/`, `POST …/checkout/` | `CheckoutScreen` — [§8](#8-payment-methods), [§9](#9-checkout)                |
 | Pay        | `/checkout/payment-details` | `GET /orders/{id}/`, `POST /payments/process/{reference}/`                         | `PaymentScreen` — [§10](#10-complete-payment)                                 |
 | Done       | `/order-placed/{id}`        | `GET /orders/{id}/`, optional `GET …/receipt/`                                     | `OrderConfirmationScreen`, `OrdersStore` — [§11](#11-order-management)        |
@@ -84,7 +86,7 @@ sequenceDiagram
 
 ### UI gates and preconditions
 
-Enforce these before allowing checkout (reference app behavior):
+Recommended shopper-facing checks before checkout:
 
 
 | Gate                | Source                                                | Action                                                                                           |
@@ -111,7 +113,7 @@ Enforce these before allowing checkout (reference app behavior):
 6. [Browsing the menu](#4-browsing-the-menu)
 7. [Add to cart: options and modifier groups](#5-add-to-cart-options-and-modifier-groups)
 8. [Cart management](#6-cart-management)
-9. [Shipping address and methods](#7-shipping-address-and-methods)
+9. [Shipping address and methods](#7-shipping-address--methods)
 10. [Payment methods](#8-payment-methods)
 11. [Checkout](#9-checkout)
 12. [Complete payment](#10-complete-payment)
@@ -138,6 +140,7 @@ Enforce these before allowing checkout (reference app behavior):
 | `{SESSION_ID}`   | Basket session header value (see below)           |
 | `{PARTNER_ID}`   | Partner primary key (integer) or partner `code` (e.g. `demo-kitchen`) |
 | `{BASKET_ID}`    | Basket id from API responses                      |
+| `{CURRENCY}`     | Customer display currency, ISO 4217 (e.g. `USD`); see [Currency scope](#currency-scope-x-currency-header) |
 
 
 **Headers on Fikashop API calls**
@@ -145,7 +148,8 @@ Enforce these before allowing checkout (reference app behavior):
 
 | Header                                 | When                                                                                                           |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `X-Partner-Id: {PARTNER_ID}`           | **Required** on every `{API_BASE}/shop/api/…` request (catalog, basket, checkout, orders)                      |
+| `X-Partner-Id: {PARTNER_ID}`           | Send on **every** `{API_BASE}/shop/api/…` request you make for your store (catalog, basket, checkout, orders, receipts). It is also required on partner-scoped routes; on routes that ignore it, sending it is harmless. Catalogue list calls additionally need `?partner={PARTNER_ID}` — see [Store scope](#store-scope-x-partner-id-header) |
+| `X-Currency: {CURRENCY}`               | **Recommended default** on every shop, invoice, and domain-pricing request (e.g. `USD`); see [Currency scope](#currency-scope-x-currency-header) |
 | `Authorization: Bearer {ACCESS_TOKEN}` | Required for authenticated endpoints; optional for public catalog if your deployment allows anonymous browsing |
 | `Session-Id: {SESSION_ID}`             | **Required** on all shop calls that use a basket or checkout (guest or authenticated). Without it, cart state will not persist across requests. |
 | `Content-Type: application/json`       | POST/PATCH bodies                                                                                              |
@@ -189,7 +193,7 @@ Examples:
 Many list endpoints (products, categories, orders, etc.) return a paginated envelope:
 
 ```http
-GET /shop/api/products/?page=1&size=15 HTTP/1.1
+GET /shop/api/products/?partner={PARTNER_ID}&page=1&size=15 HTTP/1.1
 Host: api.fikashop.app
 X-Partner-Id: {PARTNER_ID}
 Accept: application/json
@@ -200,7 +204,7 @@ HTTP/1.1 200 OK
 {
   "page": 1,
   "is_paginated": true,
-  "next": "https://api.fikashop.app/shop/api/products/?page=2&size=15",
+  "next": "https://api.fikashop.app/shop/api/products/?partner={PARTNER_ID}&page=2&size=15",
   "previous": null,
   "count": 42,
   "total_pages": 3,
@@ -209,7 +213,7 @@ HTTP/1.1 200 OK
       "id": 42,
       "title": "Classic Burger",
       "slug": "classic-burger",
-      "stockrecords": [{ "price": "12000.00", "price_currency": "TZS" }]
+      "stockrecords": [{ "price": 12000.00, "price_currency": "TZS" }]
     }
   ]
 }
@@ -219,13 +223,14 @@ Query parameters: `page` (default `1`), `size` (default `15`, max `10000` on sho
 
 ### Store scope: `X-Partner-Id` header
 
-FikaChu assigns you a single store id (`{PARTNER_ID}`). Send it on **every** shop API call so products, prices, basket, payment methods, and checkout stay scoped to that store.
+FikaChu assigns you a single store ID (`{PARTNER_ID}`, numeric ID or store `code`). Send the `X-Partner-Id` header on every shop request for your store — it scopes basket, checkout, shipping and payment-method calls, and sending it where a route ignores it is harmless.
+
+> **Important:** the header alone does **not** filter the catalogue lists. `GET /shop/api/products/` and `GET /shop/api/ranges/` return only your store's items when the **`partner` query parameter** is present; without it they return the unscoped public catalogue across all stores. Always append `?partner={PARTNER_ID}` on these calls (and on `POST /basket/shipping-methods/`, `GET /checkout/payment-methods/available/` and `POST /checkout/`, where the mobile pattern sends both header and query parameter):
 
 ```http
-X-Partner-Id: 1
+GET /shop/api/products/?partner={PARTNER_ID} HTTP/1.1
+X-Partner-Id: {PARTNER_ID}
 ```
-
-(Replace with your real `{PARTNER_ID}`.)
 
 **Configure once in your HTTP client** (set partner scope on the client):
 
@@ -244,7 +249,7 @@ async function shopApi(path, options = {}) {
 }
 
 // Usage
-const products = await shopApi("/products/?page=1");
+const products = await shopApi(`/products/?partner=${PARTNER_ID}&page=1`); // ?partner= required: header alone does not filter the catalogue
 const checkout = await shopApi("/checkout/", {
   method: "POST",
   body: JSON.stringify(checkoutBody),
@@ -269,7 +274,7 @@ shopApi.setHeader("X-Partner-Id", process.env.FIKASHOP_PARTNER_ID);
 // shopApi.setHeader("Authorization", `Bearer ${accessToken}`);
 // shopApi.setHeader("Session-Id", sessionId);
 
-const { data, ok, problem } = await shopApi.get("/products/", { page: 1 });
+const { data, ok, problem } = await shopApi.get("/products/", { page: 1, partner: process.env.FIKASHOP_PARTNER_ID });
 if (!ok) throw new Error(problem || "Request failed");
 
 const checkout = await shopApi.post("/checkout/", checkoutBody);
@@ -277,7 +282,7 @@ const checkout = await shopApi.post("/checkout/", checkoutBody);
 
 ```bash
 # Example: curl — repeat on every request
-export PARTNER_ID=1
+export PARTNER_ID="{PARTNER_ID}"  # numeric ID or store code supplied for your store
 curl -sS "${API_BASE}/shop/api/basket/" \
   -H "X-Partner-Id: ${PARTNER_ID}" \
   -H "Session-Id: ${SESSION_ID}"
@@ -290,8 +295,49 @@ Partner profile URLs use `{PARTNER_ID}` in the **path** (not as a query paramete
 
 | Endpoint                                 | Purpose                              |
 | ---------------------------------------- | ------------------------------------ |
-| `GET /partners/{PARTNER_ID}/`            | Partner profile only                 |
-| `GET /partners/{PARTNER_ID}/categories/` | Partner profile + menu category tree |
+| `GET /partners/{PARTNER_ID}/`            | Store profile + gating fields (`is_open`, `min_order_amount`, opening hours, `storefront` flags) |
+| `GET /partners/{PARTNER_ID}/categories/` | Menu category tree only (paginated; no profile fields) |
+
+
+### Currency scope: `X-Currency` header
+
+Send the customer's currency on **every** shop, invoice, and domain-pricing request — alongside `X-Partner-Id`. Responses add converted display fields next to the unchanged base fields:
+
+```http
+GET /shop/api/products/?partner={PARTNER_ID}&page=1 HTTP/1.1
+Host: api.fikashop.app
+X-Partner-Id: {PARTNER_ID}
+X-Currency: USD
+Accept: application/json
+```
+
+```json
+{
+  "price": 50000.00,
+  "price_currency": "TZS",
+  "display_currency": "USD",
+  "display_price": 19.62,
+  "exchange_rate": "0.000392"
+}
+```
+
+Rules:
+
+1. **Render `display_*` + `display_currency`; keep base fields for money logic.** Base `price`/`total` + `*_currency` stay in merchant currency and are what gets charged/settled. Never sum display lines to reconstruct a total — use the converted total.
+2. **Orders lock the quote.** `POST /shop/api/checkout/` freezes `display_currency` + `exchange_rate` on the order (copied to the payment). Receipts show both the base total and `display_total_incl_tax` at the locked rate; later rate changes never rewrite them.
+3. **Handle `400`.** Unknown codes or configured-but-unrated currencies return `400` with a `supported_currencies` list — retry without the header (base fields) or offer the supported list. A missing conversion leg degrades to `null` display fields, never an error.
+4. **Wire shapes that crash strict clients.** `exchange_rate` is serialized as a **string** (`"1"`, `"0.000392"`), never a JSON number — accept `number | string` and coerce with `Number(...)`. Basket/order line `attributes[].value` is **JSON, not always a string**: classic options are strings, but machine attributes like the domain `domain_quote` arrive as objects — never type it `string`-only.
+5. **Configure once in your HTTP client**, next to `X-Partner-Id`:
+
+```javascript
+shopApi.setHeader("X-Partner-Id", process.env.FIKASHOP_PARTNER_ID);
+// Recommended default: customer display currency (persist per shopper)
+shopApi.setHeader("X-Currency", customerCurrency); // e.g. "USD"
+```
+
+**Money amounts are JSON numbers.** `price`, `price_incl_tax`, `total_incl_tax`, `captured_amount` and the `display_*` amounts serialize as numbers (e.g. `13500.0`), never as strings. `exchange_rate` is the single exception: it is always a **string** (`"1"`, `"0.000392"`). Format defensively with `Number(value)` before calling `.toFixed(...)` so a stray string can never crash rendering.
+
+Supported currencies are **per deployment** — never hard-code a list. Fetch them from `GET /shop/api/checkout/payment-methods/currencies/` (or read `supported_currencies` on each payment method in `GET …/payment-methods/available/`). Sending an unsupported `X-Currency` returns `400` (see [Handle `400`](#currency-scope-x-currency-header)); retry without the header to use base-currency fields.
 
 
 ## 1.5 Client bootstrap and environment
@@ -307,7 +353,7 @@ Mirror a typical HTTP client setup: environment config plus a shop API module wi
 | `OIDC_ISS` / `EXPO_PUBLIC_OIDC_ISSUER`          | `https://oidc.fikachu.com`    | Authorize, token, userinfo                                |
 | `OIDC_CLIENT_ID` / `EXPO_PUBLIC_OIDC_CLIENT_ID` | `your-client-id`              | OAuth2 public client                                      |
 | `OIDC_REDIRECT_URI`                             | `https://your-store.com/auth` | Must match IdP registration                               |
-| `PARTNER_ID` / `FIKASHOP_PARTNER_ID`            | `1`                           | Sent as `X-Partner-Id` on every shop call                 |
+| `PARTNER_ID` / `FIKASHOP_PARTNER_ID`            | `{PARTNER_ID}`                | Store ID/code supplied for your integration; sent as `X-Partner-Id` on every shop call |
 | `DEFAULT_COUNTRY_CODE`                          | `TZ`                          | Fallback ISO-2 for addresses when geocoding omits country |
 
 
@@ -340,9 +386,9 @@ function loadOrCreateSessionId(apiBase, authType = "ANON") {
 
 ### Partner scoping: header and optional query
 
-Send `X-Partner-Id: {PARTNER_ID}` on **every** `/shop/api/` request. The reference app also appends `?partner={PARTNER_ID}` on basket, add-product, checkout, and payment-methods calls. Server resolution order: `?partner=` → `X-Partner-Id` → session `partner_id`.
+Send `X-Partner-Id: {PARTNER_ID}` on partner-scoped storefront requests. You may also append `?partner={PARTNER_ID}` to basket, add-product, checkout and payment-method calls; the header is sufficient for a fixed single-store site. Server resolution order: `?partner=` → `X-Partner-Id` → session `partner_id`.
 
-For a fixed single-store site, the header alone is sufficient; include `?partner=` when mirroring mobile or debugging partner resolution.
+For a fixed single-store site the header is still **not** sufficient on its own for product lists: always include `?partner=` on `/products/` and `/ranges/` calls (see [Store scope](#store-scope-x-partner-id-header)).
 
 ### Token refresh on 401
 
@@ -364,7 +410,7 @@ If `start-session` or basket calls return a **realm** mismatch error, clear sess
 // 5. Load cached delivery address from local storage (optional)
 ```
 
-**Client behavior:** call `GET /shop/api/start-session/` after login with the same session UUID; persist returned `basket_id` if present.
+**Client behavior:** call `GET /shop/api/start-session/` after login with the same session UUID; retain the returned `basket_id` and `baskets` list if your account UI needs them.
 
 ## 2. Authentication
 
@@ -425,18 +471,18 @@ Use this table when wiring headers. “Bearer required” means a valid `Authori
 | `GET /auth/api/user/`                           | Recommended  | **Required** | Profile for account UI (mobile uses this)                                                            |
 | Saved addresses, order **list**                 | `AUTH`       | **Required** | Object permissions on orders                                                                         |
 | `GET /shop/api/orders/{id}/` (guest)            | Placing session **or** `X-Order-Token` | Optional | Guest continuation after anonymous checkout (`guest_access_token`) |
-| `POST /shop/api/checkout/`                      | **Required** | Optional*    | *Guest checkout when the shop’s `storefront.allow_anonymous_checkout` is true (`OSCAR_ALLOW_ANON_CHECKOUT` is the process-wide master enable; see [§9](#9-checkout)) |
+| `POST /shop/api/checkout/`                      | **Required** | Optional*    | *Guest checkout when the store enables `storefront.allow_anonymous_checkout` and the deployment permits guest checkout (see [§9](#9-checkout)) |
 | `POST {API_BASE}/payments/process/{reference}/` | Optional     | Often sent   | Endpoint allows unauthenticated POST; send Bearer and `X-Partner-Id` if your client already has them |
 
 
 ### 2.4 Session lifecycle
 
 1. **On first visit** — generate UUID v4; set `Session-Id: SID:ANON:{api_hostname}:{uuid}` on all shop calls; persist locally.
-2. **After OIDC login** — keep the **same UUID**. The reference app calls `GET /shop/api/start-session/` with Bearer while the header may still show `ANON`, then flips to `SID:AUTH:…` when merging the authenticated session. Either order works if the UUID is unchanged.
+2. **After OIDC login** — keep the **same UUID**. Call `GET /shop/api/start-session/` with Bearer; the session header can still show `ANON` on that request. Then use `SID:AUTH:…` for subsequent signed-in requests.
 3. **Call** `GET /shop/api/start-session/` with Bearer + the same session header so the anonymous basket merges into the user basket.
 4. **Do not** rotate the UUID on login (you would lose the guest basket). Rotate only when the user clears site data or you start a new device session.
 
-Optional profile refresh: `GET {API_BASE}/auth/api/user/` with Bearer (and `Session-Id` if your client sends it). `start-session` returns `{ user, basket_id }` in one call after login.
+Optional profile refresh: `GET {API_BASE}/auth/api/user/` with Bearer (and `Session-Id` if your client sends it). `start-session` returns `{ user, basket_id, baskets }`; `baskets` contains the user's open partner baskets.
 
 ### 2.5 Exchange authorization code for tokens
 
@@ -603,15 +649,15 @@ const { user, basket_id } = await res.json();
 If the user is not authenticated:
 
 ```json
-HTTP/1.1 405 Method Not Allowed
+HTTP/1.1 401 Unauthorized
 {
   "detail": "Not logged in"
 }
 ```
 
-### 2.9 Login gate at checkout (reference app)
+### 2.9 Guest or signed-in checkout
 
-Guest checkout is **per shop**. Read `storefront.allow_anonymous_checkout` on the selected/host/basket partner. When that flag is true, the reference mobile and landing apps call `POST /checkout/` without OIDC and continue payment/order-placed using `guest_access_token` plus the placing `Session-Id`. Wallet and digital downloads still require login.
+Guest checkout is **per shop**. Read `storefront.allow_anonymous_checkout` on your store profile — `GET /shop/api/partners/{PARTNER_ID}/` → `storefront.allow_anonymous_checkout` — and cache it at bootstrap. (It is not present on the categories, basket or checkout responses.) When that flag is true, submit `POST /checkout/` without OIDC and continue to payment/order confirmation using `guest_access_token` plus the placing `Session-Id`. Wallet and digital downloads still require login.
 
 When `storefront.allow_anonymous_checkout` is false (or the API returns 406 anonymous-not-allowed), keep the OIDC gate:
 
@@ -644,15 +690,21 @@ Use partner profile fields to drive UX before checkout:
 | `allow_shipping`     | Expect delivery methods only when true                            |
 | `allow_store_pickup` | Pickup / `pick-up` shipping codes when true                       |
 | `allow_dine_in`      | Dine-in shipping method when configured                           |
+| `storefront.allow_anonymous_checkout` | Guest `POST /checkout/` allowed for this store (see [§2.9](#29-guest-or-signed-in-checkout)); read it at bootstrap, not per checkout |
+
+All fields in this table come from `GET /shop/api/partners/{PARTNER_ID}/` ([§3.3](#33-partner-detail-store-profile)) — **not** from the categories endpoint in [§3.2](#32-store-homepage-profile--menu-categories-two-calls).
 
 
 Some deployments quote shipping using coordinates on the address (`location` on `shipping_address` in order responses). Pass the same address shape to `POST /shop/api/basket/shipping-methods/`; geo-specific delivery integrations are deployment-dependent.
 
-### 3.2 Store homepage + menu categories (primary)
+### 3.2 Store homepage: profile + menu categories (two calls)
 
-Single call for the store landing page: partner profile + category tree (only categories that have stock for this partner).
+The store landing page needs **two** calls. There is no combined payload:
 
-**Request**
+1. **Store profile and gating fields** — `GET /shop/api/partners/{PARTNER_ID}/` ([§3.3](#33-partner-detail-store-profile)): `name`, `logo`, `is_open`, `opening_hours`, `min_order_amount`, `allow_shipping`, `allow_store_pickup`, `allow_dine_in`, `primary_address`, and the `storefront` flags object (`allow_anonymous_checkout`, …). Gate “order now” UI on `is_open` / opening hours and block checkout below `min_order_amount` from **this** payload.
+2. **Menu categories** — `GET /shop/api/partners/{PARTNER_ID}/categories/` (below): only the categories that have stock for this partner, with ancestors included. It returns a **paginated envelope of categories only** — no partner object, no `is_open`, no `min_order_amount`, no `opening_hours`, no `storefront`.
+
+**Request (menu)**
 
 ```http
 GET /shop/api/partners/{PARTNER_ID}/categories/ HTTP/1.1
@@ -662,146 +714,39 @@ Session-Id: SID:ANON:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Accept: application/json
 ```
 
-**Response**
+`{PARTNER_ID}` in the path accepts the numeric ID or the store `code`.
+
+**Response (menu)** — paginated categories; each root category nests its partner-stocked `children`:
 
 ```json
 HTTP/1.1 200 OK
 {
-    "id": 1,
-    "wallet_id": "809a3e2f-5c3e-4896-8d14-d3d1ff73fa7d",
-    "url": "https://api.fikashop.app/shop/api/partners/1/",
-    "code": "demo-kitchen",
-    "name": "Demo Kitchen",
-    "email": "info@email.com",
-    "phone_number": "+255123....",
-    "bio": "This is a good place",
-    "description": "Choma (BBQ) | Makange | Grilled & Fried Chicken | Seafood | Sides (Rice, Chips & Plantains - Ndizi)",
-    "logo": null,
-    "cover_photo": "https://api.fikashop.app/media/cover.png",
-    "min_order_amount": 1.0,
-    "is_active": true,
-    "is_featured": false,
-    "is_open": false,
-    "allow_shipping": true,
-    "allow_store_pickup": true,
-    "allow_dine_in": false,
-    "allow_flexible_delivery": true,
-  "categories": [
+  "page": 1,
+  "is_paginated": true,
+  "next": null,
+  "previous": null,
+  "count": 2,
+  "total_pages": 1,
+  "results": [
     {
       "id": 10,
       "name": "Mains",
       "slug": "mains",
       "breadcrumbs": "mains",
       "children": [
-        {
-          "id": 11,
-          "name": "Burgers",
-          "slug": "burgers",
-          "breadcrumbs": "mains/burgers",
-          "children": []
-        }
+        { "id": 11, "name": "Burgers", "slug": "burgers", "breadcrumbs": "mains/burgers", "children": [] }
       ]
     },
-    {
-      "id": 20,
-      "name": "Drinks",
-      "slug": "drinks",
-      "breadcrumbs": "drinks",
-      "children": []
-    }
-  ],
-    "opening_hours": [
-        {
-            "id": 15,
-            "weekday": 1,
-            "is_open": true,
-            "weekday_name": "Monday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        },
-        {
-            "id": 16,
-            "weekday": 2,
-            "is_open": true,
-            "weekday_name": "Tuesday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        },
-        {
-            "id": 17,
-            "weekday": 3,
-            "is_open": true,
-            "weekday_name": "Wednesday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        },
-        {
-            "id": 18,
-            "weekday": 4,
-            "is_open": true,
-            "weekday_name": "Thursday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        },
-        {
-            "id": 19,
-            "weekday": 5,
-            "is_open": true,
-            "weekday_name": "Friday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        },
-        {
-            "id": 20,
-            "weekday": 6,
-            "is_open": true,
-            "weekday_name": "Saturday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        },
-        {
-            "id": 21,
-            "weekday": 7,
-            "is_open": true,
-            "weekday_name": "Sunday",
-            "start": "11:00:00",
-            "end": "23:30:59",
-            "partner": 1
-        }
-    ],
-    "primary_address": {
-        "id": 2,
-        "first_name": "",
-        "last_name": "",
-        "phone_number": "",
-        "line1": "Bay Bistro",
-        "line2": "",
-        "state": "Dar es Salaam",
-        "postcode": "",
-        "country": "TZ",
-        "formatted_address": "Bay Bistro, Dar es Salaam, TZ",
-        "location": {
-            "type": "Point",
-            "coordinates": [
-                39.271232877673825,
-                -6.77731500547664
-            ]
-        },
-        "url": "https://api.fikashop.app/shop/api/admin/partner-addresses/2/",
-        "is_default": true
-    }
+    { "id": 20, "name": "Drinks", "slug": "drinks", "breadcrumbs": "drinks", "children": [] }
+  ]
 }
 ```
 
-### 3.3 Partner detail only (optional)
+Categories with no stock for this partner are omitted entirely. If the envelope is empty (`count: 0`), the store has no stocked menu yet — show an empty-state, do not fall back to the global category list.
 
-If you only need store metadata (no category tree in the same response):
+### 3.3 Partner detail (store profile)
+
+Store profile and gating fields. This is the call to make at bootstrap and cache — it is **not** optional if you gate checkout or decide guest-vs-signed-in flow ([§3.1](#31-storefront-rules-partner-fields), [§2.9](#29-guest-or-signed-in-checkout)):
 
 ```http
 GET /shop/api/partners/{PARTNER_ID}/ HTTP/1.1
@@ -974,15 +919,15 @@ Nested paths: `GET /shop/api/categories/mains/burgers/` (with `X-Partner-Id` hea
 **Request**
 
 ```http
-GET /shop/api/products/?structure=standalone&is_public=true&partner=1&search=burger HTTP/1.1
+GET /shop/api/products/?structure=standalone&is_public=true&partner={PARTNER_ID}&search=burger HTTP/1.1
 Host: api.fikashop.app
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Accept: application/json
 ```
 
-The reference app sends `is_public=true` and `partner={PARTNER_ID}` on menu product lists (optional `is_public=true` query). `X-Partner-Id` alone is usually sufficient for a single-store site; include `partner` when mirroring mobile.
+For a public menu, send `is_public=true` and `partner={PARTNER_ID}` on product lists. The `X-Partner-Id` header alone does **not** filter `/products/` — without `?partner=` the list contains every store's products.
 
-To list products in a public **product group** (Oscar range), add `range={id-or-slug}` (requires partner scope). See [§4.4](#44-product-groups-ranges).
+To list products in a public **collection**, add `range={id-or-slug}` (requires partner scope). See [§4.4](#44-product-groups-ranges).
 
 **Response**
 
@@ -1013,7 +958,7 @@ HTTP/1.1 200 OK
       "stockrecords": [
         {
           "id": 101,
-          "price": "12000.00",
+          "price": 12000.00,
           "price_currency": "TZS",
           "num_in_stock": 50,
           "partner": 1
@@ -1060,7 +1005,7 @@ HTTP/1.1 200 OK
   "stockrecords": [
     {
       "id": 101,
-      "price": "12000.00",
+      "price": 12000.00,
       "price_currency": "TZS",
       "num_in_stock": 50,
       "partner": 1,
@@ -1076,7 +1021,7 @@ HTTP/1.1 200 OK
             {
               "id": 18081,
               "title": "Extra cheese",
-              "price": "1500.00",
+              "price": 1500.00,
               "price_currency": "TZS",
               "min_quantity": 0,
               "max_quantity": 2,
@@ -1086,7 +1031,7 @@ HTTP/1.1 200 OK
             {
               "id": 18082,
               "title": "Bacon",
-              "price": "2000.00",
+              "price": 2000.00,
               "price_currency": "TZS",
               "min_quantity": 0,
               "max_quantity": 1,
@@ -1105,7 +1050,7 @@ HTTP/1.1 200 OK
             {
               "id": 18144,
               "title": "Medium",
-              "price": "0.00",
+              "price": 0.00,
               "min_quantity": 1,
               "max_quantity": 1,
               "default_quantity": 1
@@ -1120,7 +1065,7 @@ HTTP/1.1 200 OK
 
 ### 4.4 Product groups (ranges)
 
-Merchants curate **product groups** (Oscar **ranges**) in the partner admin app for promotions and optional storefront shelves. When a group is marked public (`is_public`), storefront clients can browse it.
+Merchants curate **product collections** in the partner's store-management tools for promotions and optional storefront shelves. When a collection is marked public (`is_public`), storefront clients can browse it.
 
 **Management** (partner staff only — not for customer apps):
 
@@ -1131,9 +1076,9 @@ Merchants curate **product groups** (Oscar **ranges**) in the partner admin app 
 **Browse** (customer / whitelabel storefront):
 
 ```http
-GET /shop/api/ranges/?partner=1 HTTP/1.1
+GET /shop/api/ranges/?partner={PARTNER_ID} HTTP/1.1
 Host: api.fikashop.app
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Accept: application/json
 ```
 
@@ -1163,14 +1108,14 @@ HTTP/1.1 200 OK
 }
 ```
 
-Detail: `GET /shop/api/ranges/{id}/?partner=1` (same shape; 404 if private or wrong partner).
+Detail: `GET /shop/api/ranges/{id}/?partner={PARTNER_ID}` (same shape; 404 if private or wrong partner).
 
-Membership uses Oscar’s full resolution (pinned products ∪ category/class rules − exclusions), intersected with partner stock — not the pin table alone:
+Membership follows the collection's configured products, category/class rules and exclusions, and is limited to products available from the selected partner:
 
 ```http
-GET /shop/api/products/?partner=1&range=7&is_public=true HTTP/1.1
+GET /shop/api/products/?partner={PARTNER_ID}&range=7&is_public=true HTTP/1.1
 Host: api.fikashop.app
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Accept: application/json
 ```
 
@@ -1187,7 +1132,7 @@ Accept: application/json
 
 | Mechanism         | On product detail                             | Purpose                                                                            |
 | ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `options`         | Top-level `options[]` (Oscar product options) | Free-text or configured fields (e.g. engraving, special instructions, domain name) |
+| `options`         | Top-level `options[]` | Free-text or configured fields (e.g. engraving, special instructions, domain name) |
 | `modifier_groups` | Under each `stockrecords[]` entry             | Priced add-ons (extras, sides, cooking preference with surcharge)                  |
 
 
@@ -1253,8 +1198,8 @@ HTTP/1.1 200 OK
   "status": "Open",
   "lines": [],
   "url": "https://api.fikashop.app/shop/api/baskets/17/",
-  "total_excl_tax": "0.00",
-  "total_incl_tax": "0.00",
+  "total_excl_tax": 0.00,
+  "total_incl_tax": 0.00,
   "total_incl_tax_excl_discounts": "0.00",
   "total_excl_tax_excl_discounts": "0.00",
   "currency": "TZS",
@@ -1263,12 +1208,12 @@ HTTP/1.1 200 OK
 }
 ```
 
-Optional query parameters (reference app passes these on every basket refresh so totals include shipping and payment surcharges):
+Optional query parameters for basket refreshes when totals should include shipping and payment surcharges:
 
 ```http
-GET /shop/api/basket/?partner=1&payment_method_code=mpesa&shipping_method_code=standard HTTP/1.1
+GET /shop/api/basket/?partner={PARTNER_ID}&payment_method_code=mpesa&shipping_method_code=standard HTTP/1.1
 Host: api.fikashop.app
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Session-Id: SID:ANON:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Accept: application/json
 ```
@@ -1317,15 +1262,15 @@ HTTP/1.1 200 OK
       },
       "quantity": 1,
       "price_currency": "TZS",
-      "price_excl_tax": "13500.00",
-      "price_incl_tax": "13500.00",
+      "price_excl_tax": 13500.00,
+      "price_incl_tax": 13500.00,
       "stockrecord": {
         "id": 101,
-        "price": "12000.00"
+        "price": 12000.00
       }
     }
   ],
-  "total_incl_tax": "13500.00",
+  "total_incl_tax": 13500.00,
   "currency": "TZS"
 }
 ```
@@ -1426,12 +1371,12 @@ Session-Id: SID:ANON:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Accept: application/json
 ```
 
-Basket totals update; `voucher_discounts` lists applied discounts, e.g. `{ "name": "…", "amount": "1000.00", "voucher": { … } }`.
+Basket totals update; `voucher_discounts` lists applied discounts, e.g. `{ "name": "…", "amount": 1000.00, "voucher": { … } }`.
 
 **Failure (`406`)** — examples:
 
 ```json
-{ "vouchercode": ["Voucher code unknown"] }
+{ "non_field_errors": ["Voucher code unknown"] }
 ```
 
 ```json
@@ -1445,6 +1390,8 @@ Basket totals update; `voucher_discounts` lists applied discounts, e.g. `{ "name
 (The last case means the code was valid but offered no discount for the current lines — the API removes it from the basket.)
 
 **Client behavior:** POST `/basket/add-voucher/` → on success `GET /basket/` and render `voucher_discounts` + discounted totals on cart/checkout.
+
+Remove an applied promo code with `DELETE /shop/api/basket/vouchers/{code}/`. The response is the updated basket; removing a code that is not currently applied is safe and returns the current basket.
 
 ### 6.6 Per-partner Open baskets
 
@@ -1462,13 +1409,9 @@ FikaShop uses an **Instacart-style** multi-store cart model (not Amazon/Shopify 
 
 **Client UX:** always label cart/checkout with the **current shop name**. Optional marketplace enhancement: “You have carts at N shops” (badge). Branded single-shop storefronts only need a fixed `{PARTNER_ID}`.
 
-See [ADR: Per-partner Open baskets](adr/per-partner-open-baskets.md) and [deploy runbook](per-partner-baskets-runbook.md).
-
 #### API behavior
 
-`GET`/`POST` basket routes with `X-Partner-Id: {PARTNER_ID}` (or `?partner=`) always read/write that partner’s basket. **Partner scope is required** on basket and checkout when `SHOP_BASKET_REQUIRE_PARTNER` is enabled (production default) — missing scope → **400**.
-
-Marketplace clients should `GET /basket/` when the guest switches stores (keyed by partner).
+`GET`/`POST` basket routes with `X-Partner-Id: {PARTNER_ID}` (or `?partner=`) read/write that partner’s basket. Send partner scope on every storefront cart and checkout request; missing scope may be rejected with **400**.
 
 | Status | Meaning |
 |--------|---------|
@@ -1563,7 +1506,9 @@ HTTP/1.1 201 Created
 
 ### 7.3 Shipping methods for basket
 
-The reference mobile app uses **POST** with a draft shipping address (same shape as checkout) so quotes reflect location.
+> **Quote expiry:** each shipping method may carry `expires_at` — Unix epoch **seconds** as a JSON number (e.g. `1798761600.0`), unlike the ISO-8601 `download_expires_at` used for digital assets. Treat it as “re-quote after this instant”: if `expires_at` is in the past (allow a few seconds of clock skew), discard the quote and call `POST /basket/shipping-methods/` again before checkout. `null` means the quote does not expire.
+
+Use **POST** with a draft shipping address (same shape as checkout) so quotes reflect the shopper's location.
 
 **Request**
 
@@ -1590,46 +1535,69 @@ Content-Type: application/json
 
 Include `location` with `[longitude, latitude]` for geo-based delivery quotes ([§7.5](#75-full-shipping_address-at-checkout)). Omit `location` only when pickup/digital flows do not need distance-based pricing.
 
-**Response** (shape depends on partner configuration)
+**Response** (shape depends on partner configuration; fulfilment fields are
+optional and absent on legacy single-address quotes — see [§7.8](#78-fulfilment-warehouse-and-overflow-warnings))
 
 ```json
 HTTP/1.1 200 OK
 [
   {
-    "code": "standard",
-    "name": "Standard delivery",
-    "description": "Delivered within 45 minutes",
+    "code": "FikaChu|economy|cash",
+    "name": "FikaChu delivery",
+    "description": "Fast and sustainable deliveries using ZEV",
     "price": {
       "currency": "TZS",
       "excl_tax": "2000.00",
       "incl_tax": "2000.00"
     },
-    "is_discounted": false
+    "is_discounted": false,
+    "kind": "courier",
+    "fulfilment_address": {
+      "id": 7,
+      "line1": "Near WH",
+      "city": "Dar es Salaam",
+      "location": { "type": "Point", "coordinates": [39.219, -6.801] },
+      "distance_km": 1.24,
+      "is_default": false
+    },
+    "fulfilment_warning": null,
+    "fulfilment_warning_detail": null
   },
   {
-    "code": "pick-up",
-    "name": "Store pickup",
-    "description": "Collect at counter",
+    "code": "SelfPickup",
+    "name": "Self-service Pickup",
+    "description": "You will pickup the goods at the store yourself",
     "price": {
       "currency": "TZS",
       "excl_tax": "0.00",
       "incl_tax": "0.00"
     },
-    "is_discounted": false
+    "is_discounted": false,
+    "kind": "pickup",
+    "pickup_address": {
+      "id": 7,
+      "line1": "Near WH",
+      "city": "Dar es Salaam",
+      "location": { "type": "Point", "coordinates": [39.219, -6.801] },
+      "distance_km": 1.24,
+      "is_default": false
+    },
+    "fulfilment_warning": null,
+    "fulfilment_warning_detail": null
   }
 ]
 ```
 
 Use the chosen method's `code` as `shipping_method_code` at checkout.
 
-### 7.4 Delivery location collection (reference app)
+### 7.4 Delivery location collection
 
-Saved addresses ([§7.1](#71-list-saved-addresses)) are optional. The reference app collects delivery location on a dedicated address screen before checkout:
+Saved addresses ([§7.1](#71-list-saved-addresses)) are optional. Collect the delivery location before requesting address-dependent shipping quotes:
 
 1. User searches or uses GPS to pick a point on the map.
 2. Reverse-geocode to `line1`, `line4`, `postcode`, and ISO-2 `country`.
-3. Cache the result locally (mobile: `shippingAddress` on the root store).
-4. Cart and checkout link to the address picker when coordinates are missing (`/landing?next=checkout`).
+3. Keep the chosen address in your application's state until checkout.
+4. Ask the shopper to provide a delivery location if the selected method requires coordinates.
 
 Only call `POST /basket/shipping-methods/` when latitude and longitude are available.
 
@@ -1685,12 +1653,31 @@ When the customer selects a saved address, pass its id so the API links the orde
 }
 ```
 
-Always send `shipping_address` from the checkout form and add `user_address` when the user picks a saved address.
+Send `shipping_address` for a new or guest address. For a saved address, send `user_address` alone if it already contains the required delivery fields; send both to override saved fields such as notes or refreshed coordinates.
 
 ### 7.7 Shipping method defaults and delivery notes
 
 - Use `shipping_method_code: "no-shipping-required"` for pickup-only or digital-only baskets when no delivery method applies.
-- For delivery methods, collect driver instructions in `shipping_address.notes` (reference app requires notes unless the method is pickup / `no-shipping-required`).
+- For delivery methods, offer driver instructions in `shipping_address.notes`; pickup and `no-shipping-required` flows may not need them.
+
+### 7.8 Fulfilment warehouse and overflow warnings
+
+Partners with several warehouses (branches) fulfil each order from **one** warehouse, chosen by stock availability plus distance to the customer. Every shipping-method quote may therefore carry:
+
+| Field | Shape | Client behavior |
+|-------|-------|-----------------|
+| `fulfilment_address` | `{ id, line1, city, location{Point}, distance_km, is_default }` | Warehouse fulfilling the order. Show on courier methods ("Ships from …"). |
+| `pickup_address` | Same block, only on `SelfPickup` | Show instead of a generic pickup label, e.g. `"Near WH · 1.2 km"`. `distance_km` is warehouse→customer. |
+| `fulfilment_warning` | Human string or `null` | **Warn-only — checkout proceeds.** Render under the selected method when present. |
+| `fulfilment_warning_detail` | `{ code: "overflow", message, chosen_address_id, short_stockrecord_ids }` or `null` | Prefer `message` over `fulfilment_warning`; use `code` for branching, never for display copy. |
+
+Rules for third-party clients:
+
+1. All four fields are **optional** — absent on legacy single-address quotes. Treat them as nullable and never crash when missing.
+2. When no single warehouse holds the whole basket, the API overflows the **whole order** to the next-closest warehouse with stock and sets the warning. Do **not** block checkout on it; there are no split shipments.
+3. The warehouse is chosen at quote time and frozen at placement (it drives courier pickup and invoices). Re-quote if the basket changes.
+4. `DineIn` stays pinned to the primary address; only `SelfPickup` exposes `pickup_address`.
+5. Full machine-readable contract: the generated OpenAPI document (`openapi.yaml` in the API repository; the integrator skill pack pins a checked subset as `contracts/openapi-storefront.yaml`) and `POST /shop/api/basket/shipping-methods/`.
 
 ---
 
@@ -1755,10 +1742,20 @@ HTTP/1.1 200 OK
 
 Each method also has a `method_type` used as the **key** in the checkout `payment` object (see [§9](#9-checkout)) — typically `cash`, `online-payments`, or `wallet`. The gateway-specific `code` (e.g. `mpesa`) is sent as `variant` inside that block.
 
-The reference app requests methods with an explicit partner query when needed:
+**Currency-aware methods (recommended default):** send `X-Currency` and the list contains only supporting methods; each row carries `supported_currencies` (per-partner config → method-type default → provider capability → platform `CURRENCIES`). Checkout rejects a method that doesn't support a non-base display currency. To discover support up front, call `GET /shop/api/checkout/payment-methods/currencies/` (same partner scoping, no header needed):
+
+```json
+{
+  "partner": {"id": 1, "code": "demo-kitchen", "name": "Demo Kitchen"},
+  "currencies": ["TZS", "USD"],
+  "methods": [{"code": "mpesa", "name": "M-Pesa", "currencies": ["TZS", "USD"]}]
+}
+```
+
+If partner context is not already set on the request, include it as a query parameter:
 
 ```http
-GET /shop/api/checkout/payment-methods/available/?partner=1 HTTP/1.1
+GET /shop/api/checkout/payment-methods/available/?partner={PARTNER_ID} HTTP/1.1
 ```
 
 ### 8.1 Rendering `input_fields`
@@ -1813,7 +1810,7 @@ Required concepts:
 
 Country in addresses: **ISO-2** string (`"TZ"`), not `/shop/api/countries/.../` URLs.
 
-### Checkout screen load sequence (reference app)
+### Checkout screen load sequence
 
 When the checkout page gains focus and a delivery address with coordinates exists:
 
@@ -1826,12 +1823,12 @@ When the checkout page gains focus and a delivery address with coordinates exist
 
 ### Complete checkout request (reference payload)
 
-Authenticated delivery order with location, saved address link, and M-Pesa. The reference app sends **both** `user_address` and inline `shipping_address` so checkout-time edits can override the saved row; see [§7.6](#76-user_address-at-checkout) for the slimmer `user_address`-only shape.
+Example authenticated delivery order with location, saved address link, and M-Pesa. Sending **both** `user_address` and inline `shipping_address` allows checkout-time edits to override the saved row; see [§7.6](#76-user_address-at-checkout) for the slimmer `user_address`-only shape.
 
 ```http
 POST /shop/api/checkout/ HTTP/1.1
 Host: api.fikashop.app
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Authorization: Bearer {ACCESS_TOKEN}
 Session-Id: SID:AUTH:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Content-Type: application/json
@@ -1869,14 +1866,14 @@ Content-Type: application/json
 }
 ```
 
-**Routing after success** (reference app):
+**Routing after success:**
 
 - `order.payments.length > 0` → payment screen (`/checkout/payment-details?order_id={id}`)
 - else → confirmation (`/order-placed/{id}`)
 
 ### Checkout error parsing
 
-On `406` or failed checkout, surface errors in this order (reference app):
+On `406` or failed checkout, surface errors in this order:
 
 1. `errors.basket` — array of strings
 2. `errors.non_field_errors` — array of strings
@@ -1887,22 +1884,22 @@ On `406` or failed checkout, surface errors in this order (reference app):
 
 ### Checkout idempotency and double-submit
 
-Send `Idempotency-Key` on `POST /checkout/` for both authenticated and guest checkouts (reference apps always attach one). Treat checkout as **at-most-once**:
+Send `Idempotency-Key` on `POST /checkout/` for both authenticated and guest checkouts. Treat checkout as **at-most-once**:
 
-- Disable the place-order button while `POST /checkout/` is in flight (reference apps set `pendingRequests.submitCheckout`).
+- Disable the place-order button while `POST /checkout/` is in flight.
 - Do not auto-retry checkout on network timeout without checking whether an order was created (`GET /shop/api/orders/{id}/` with `X-Order-Token`, or store the returned order id on success).
-- A duplicate submit with the same open basket may update or conflict depending on basket state.
+- The API replays successful requests with the same key. If a concurrent request is still in progress, it may return `425 Too Early` with `Retry-After`; keep the same key and retry after that delay.
 
 ### Guest checkout
 
-Guest checkout is enabled **per shop** via `storefront.allow_anonymous_checkout` (Django `OSCAR_ALLOW_ANON_CHECKOUT` remains the process-wide Oscar master enable). Clients read the flag from the partner payload. Wallet is hidden for anonymous users; digital-asset grants still require `order.user`.
+Guest checkout is enabled **per shop** by the store's `storefront.allow_anonymous_checkout` setting and may also be disabled at deployment level. Read the setting from the partner payload. Wallet is hidden for anonymous users; digital-asset grants still require a signed-in shopper.
 
-When `allow_empty_guest_email` is true and `guest_email` is omitted, the API stores the shop’s `anonymous_guest_email_placeholder` (default `guest@example.com`) so Oscar treats the order as anonymous. Confirmation mail is **not** sent to that placeholder address.
+When the store allows an empty guest email and `guest_email` is omitted, the API uses its configured placeholder address. Confirmation mail is **not** sent to that placeholder address.
 
 **200 checkout body** includes `guest_access_token` (signed order token) for anonymous orders. Persist it and send `X-Order-Token` (or `?token=`) on:
 
 - `GET /shop/api/orders/{id}/`
-- `GET /shop/api/checkout/{id}/payment-states/`
+- `GET /shop/api/checkout/payment-states/{id}/`
 - `GET /shop/api/orders/{id}/receipt/`
 - `POST /shop/api/checkout/complete-deferred-payment/` (`order` token field, or `order_id` plus the placing `Session-Id`)
 
@@ -1913,7 +1910,7 @@ The placing `Session-Id` is also accepted while it still maps to `order.basket_i
 ```http
 POST /shop/api/checkout/ HTTP/1.1
 Host: api.fikashop.app
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Session-Id: SID:ANON:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Content-Type: application/json
 
@@ -2011,9 +2008,9 @@ HTTP/1.1 200 OK
   "number": "100000901",
   "status": "Pending",
   "currency": "TZS",
-  "total_incl_tax": "15500.00",
-  "total_excl_tax": "15500.00",
-  "shipping_incl_tax": "2000.00",
+  "total_incl_tax": 15500.00,
+  "total_excl_tax": 15500.00,
+  "shipping_incl_tax": 2000.00,
   "shipping_method": "Standard delivery",
   "shipping_code": "standard",
   "email": "customer@example.com",
@@ -2034,7 +2031,7 @@ HTTP/1.1 200 OK
       "id": 1201,
       "quantity": 1,
       "title": "Classic Burger",
-      "price_incl_tax": "13500.00",
+      "price_incl_tax": 13500.00,
       "product": {
         "id": 42,
         "title": "Classic Burger",
@@ -2051,29 +2048,20 @@ HTTP/1.1 200 OK
               "id": 1202,
               "quantity": 1,
               "product": { "id": 18081, "title": "Extra cheese" },
-              "price_incl_tax": "1500.00"
+              "price_incl_tax": 1500.00
             }
           ]
         }
       ]
     }
   ],
-  "payments": [
-    {
-      "id": 55,
-      "variant": "cash",
-      "variant_name": "Cash",
-      "status": "waiting",
-      "total": "15500.00",
-      "captured_amount": "0.00",
-      "reference": "gw-token-abc123",
-      "message": ""
-    }
-  ]
+  "payments": []
 }
 ```
 
-**Next step (mobile):** if `payments.length > 0`, show a payment screen and complete via [§10](#10-complete-payment). If `payments` is empty, go straight to order confirmation.
+**Next step:** Cash is a *deferred* method — checkout records a deferred cash source (see `payment_sources` and `GET …/checkout/payment-states/{id}/` → `payment_method_states.cash.status == "Deferred"`) but creates **no capturable payment row**, so `payments` is `[]` and you go straight to order confirmation. Never send the shopper to a capture screen for cash: storefront clients cannot call `complete-deferred-payment` ([§10.7](#107-deferred-payment-staff-only--not-for-storefront-clients)); staff collect the cash server-side and the order then moves to `payment_authorized` (digital downloads unlock at that point, [Appendix C](#c5-when-downloads-are-available)).
+
+For online methods the rule is the opposite: checkout **does** create a payment row, so `payments.length > 0` — show the payment screen and complete capture via [§10](#10-complete-payment). Rule of thumb for every method: `payments.length > 0` → capture flow; `payments == []` → confirmation only. Poll `GET /orders/{id}/` if you need the cash collection to be reflected.
 
 ### 9.2 Mobile money (M-Pesa)
 
@@ -2124,14 +2112,14 @@ HTTP/1.1 200 OK
   "id": 902,
   "number": "100000902",
   "status": "Pending",
-  "total_incl_tax": "15500.00",
+  "total_incl_tax": 15500.00,
   "payments": [
     {
       "id": 56,
       "variant": "mpesa",
       "variant_name": "M-Pesa",
       "status": "waiting",
-      "total": "15500.00",
+      "total": 15500.00,
       "reference": "gw-token-def456",
       "extra_data": {}
     }
@@ -2238,7 +2226,7 @@ Treat payment rows with **actionable** statuses as needing completion: `waiting`
 
 **Success** statuses (stop polling; show confirmation): `confirmed`, `success`, `settled`, `paid`.
 
-**Cash on delivery:** Deferred cash often returns **`payments: []`** at checkout — go straight to order confirmation. The order stays `Pending` until cash is collected server-side. Digital downloads stay locked until `payment_authorized` ([Appendix C](#c5-when-downloads-are-available)). Storefront clients **cannot** call `complete-deferred-payment` today (see [§10.7](#107-deferred-payment-staff-only)).
+**Cash on delivery:** Deferred cash often returns **`payments: []`** at checkout — go straight to order confirmation. The order stays `Pending` until cash is collected server-side. Digital downloads stay locked until `payment_authorized` ([Appendix C](#c5-when-downloads-are-available)). Storefront clients **cannot** call `complete-deferred-payment` today (see [§10.7](#107-deferred-payment-staff-only--not-for-storefront-clients)).
 
 ### 10.2 Load order for payment UI
 
@@ -2260,7 +2248,7 @@ HTTP/1.1 200 OK
   "id": 902,
   "number": "100000902",
   "status": "Pending",
-  "total_incl_tax": "15500.00",
+  "total_incl_tax": 15500.00,
   "shipping_address": {
     "first_name": "Asha", "last_name":"Anderson",
     "line1": "Plot 12, Oysterbay",
@@ -2278,7 +2266,7 @@ HTTP/1.1 200 OK
       "variant": "mpesa",
       "variant_name": "M-Pesa",
       "status": "waiting",
-      "total": "15500.00",
+      "total": 15500.00,
       "reference": "gw-token-def456",
       "payment_method": {
         "code": "mpesa",
@@ -2396,12 +2384,12 @@ if (data.status === "redirect" && data.redirect_url) {
 
 ### 10.4 After payment (polling)
 
-1. Prefer `GET /shop/api/checkout/payment-states/{order_id}/` for lightweight status checks ([§10.6](#106-payment-states-polling)).
-2. Or `GET /shop/api/orders/{order_id}/` for full order detail (see [§11.0](#110-order-and-payment-statuses)).
+1. Prefer `GET /shop/api/orders/{order_id}/` for payment status after capture.
+2. Or `GET /shop/api/checkout/payment-states/{order_id}/` for a lighter status response ([§10.6](#106-payment-states-polling)).
 3. Show order confirmation when payment reaches a terminal success status.
 4. From order history, link back to payment UI if status is still actionable.
 
-**Polling:** For STK and async gateways, poll every **2–5 seconds** for up to **2–3 minutes**, then show “payment pending” with a retry path. The reference mobile app performs **one** order refresh after capture rather than a timed loop — use polling for production web flows where the user may close the tab before the gateway webhook lands. Gateways update orders server-side via webhooks; your storefront does not receive those webhooks directly.
+**Polling:** For phone-prompt and other asynchronous gateways, poll every **2–5 seconds** for up to **2–3 minutes**, then show “payment pending” and let the shopper return to the order later. Gateways update orders server-side via webhooks; your storefront does not receive those webhooks directly.
 
 ### 10.5 Redirect and hosted checkout
 
@@ -2440,7 +2428,7 @@ HTTP/1.1 200 OK
   "payment_method_states": {
     "online-payments": {
       "status": "waiting",
-      "amount": "15500.00",
+      "amount": 15500.00,
       "required_action": "capture"
     }
   }
@@ -2542,7 +2530,7 @@ HTTP/1.1 200 OK
       "url": "https://api.fikashop.app/shop/api/orders/901/",
       "status": "Pending",
       "currency": "TZS",
-      "total_incl_tax": "15500.00",
+      "total_incl_tax": 15500.00,
       "date_placed": "2026-05-16T12:00:00+03:00",
       "shipping_method": "Standard delivery",
       "lines": [
@@ -2550,7 +2538,7 @@ HTTP/1.1 200 OK
           "id": 1201,
           "title": "Classic Burger",
           "quantity": 1,
-          "price_incl_tax": "13500.00",
+          "price_incl_tax": 13500.00,
           "product": { "id": 42, "title": "Classic Burger" }
         }
       ],
@@ -2558,7 +2546,7 @@ HTTP/1.1 200 OK
         {
           "variant": "mpesa",
           "status": "waiting",
-          "total": "15500.00",
+          "total": 15500.00,
           "reference": "gw-token-abc123"
         }
       ]
@@ -2590,7 +2578,7 @@ HTTP/1.1 200 OK
   "number": "100000901",
   "status": "Pending",
   "currency": "TZS",
-  "total_incl_tax": "15500.00",
+  "total_incl_tax": 15500.00,
   "shipping_method": "Standard delivery",
   "shipping_code": "standard",
   "shipping_address": {
@@ -2609,7 +2597,7 @@ HTTP/1.1 200 OK
       "id": 1201,
       "quantity": 1,
       "title": "Classic Burger",
-      "price_incl_tax": "13500.00",
+      "price_incl_tax": 13500.00,
       "product": { "id": 42, "title": "Classic Burger", "is_digital": false },
       "modifier_groups": [
         {
@@ -2618,7 +2606,7 @@ HTTP/1.1 200 OK
             {
               "quantity": 1,
               "product": { "title": "Extra cheese" },
-              "price_incl_tax": "1500.00"
+              "price_incl_tax": 1500.00
             }
           ]
         }
@@ -2631,7 +2619,7 @@ HTTP/1.1 200 OK
       "variant": "mpesa",
       "variant_name": "M-Pesa",
       "status": "waiting",
-      "total": "15500.00",
+      "total": 15500.00,
       "reference": "gw-token-abc123"
     }
   ]
@@ -2701,6 +2689,42 @@ From order list or detail, if `payments[].status` is still actionable ([§10.1](
 
 ---
 
+### 11.7 Claim a guest order after sign-in
+
+After a guest checkout, once the shopper signs in and you have called `GET /shop/api/start-session/` with the same `Session-Id`, attach the guest order to their account:
+
+```http
+POST /shop/api/orders/{id-or-number}/claim/ HTTP/1.1
+Host: api.fikashop.app
+Authorization: Bearer {ACCESS_TOKEN}
+X-Partner-Id: {PARTNER_ID}
+X-Order-Token: {GUEST_ACCESS_TOKEN}
+```
+
+- **No request body.** Send an empty POST; do not post an order object.
+- `{id-or-number}` accepts the numeric order `id` **or** the order `number` from the checkout response. `number` is a **string** and may be alphanumeric (guest order numbers often are) — route with the field you stored, never mix them.
+- `X-Order-Token: {GUEST_ACCESS_TOKEN}` (the signed `guest_access_token` returned by guest checkout) is **required**. The placing `Session-Id` alone is not accepted on this route.
+- **200** returns the full order object, now owned by the shopper. Provisioning that was deferred for guest orders (e.g. digital downloads) is replayed server-side on claim.
+- **403** `{"detail": "A valid order token is required to claim this order."}` — token missing, malformed or issued for a different order number.
+- **403** `{"detail": "This order belongs to another account."}` — the order already belongs to a different signed-in user.
+- **404** — no order with that id/number. (Unauthenticated requests get **401**.)
+- **Idempotent:** claiming an order you already own returns `200` with the order unchanged — safe to retry on network failure.
+
+### 11.8 Cancel your own order
+
+```http
+POST /shop/api/orders/{id-or-number}/cancel/ HTTP/1.1
+Host: api.fikashop.app
+Authorization: Bearer {ACCESS_TOKEN}
+X-Partner-Id: {PARTNER_ID}
+```
+
+- **No request body.** Bearer sign-in is required; guest orders cannot be cancelled this way until claimed ([§11.7](#117-claim-a-guest-order-after-sign-in)).
+- Only the order's owner can cancel: another shopper's order returns **404**, not 403.
+- **200** returns the full order object with its status moved to cancelled.
+- **409** `{"detail": "This order can no longer be cancelled."}` — the order's current status does not allow cancellation (for example it is already completed, shipped or cancelled).
+- **404** — unknown id/number, or not your order. Cancelling twice: the second call returns **409**.
+
 ## 12. Error reference
 
 
@@ -2709,7 +2733,7 @@ From order list or detail, if `payments[].status` is still actionable ([§10.1](
 | 401  | Invalid or missing Bearer                      | Below                                                                |
 | 403  | No permission on order (not owner / not staff) | [Auth matrix](#23-authentication-matrix)                             |
 | 404  | Unknown product, partner, or order id          | Below                                                                |
-| 405  | `start-session` without login                  | [§2.8](#28-start-fikashop-session-merge-basket)                      |
+| 401  | `start-session` without login (`{"detail": "Not logged in"}`) | [§2.8](#28-start-fikashop-session-merge-basket)                      |
 | 406  | Basket, checkout, or add-product validation    | Below, [§6.2](#62-add-product), [§9.4](#94-validation-error-example) |
 
 
@@ -2796,7 +2820,7 @@ See [§6.2](#62-add-product) and the add-to-basket `reason` shapes above.
 
 ### 403 — Order not visible to caller
 
-Returned when the authenticated user is not the order owner and lacks `view_order` permission (partner staff may have access via Django groups).
+Returned when the signed-in shopper does not own the order and has no store-staff access.
 
 ### Realm mismatch on session
 
@@ -2816,12 +2840,12 @@ Checkout with a basket id that is not the active partner-scoped basket fails val
 1. Obtain `{PARTNER_ID}` from FikaChu provisioning (no partner onboarding API on your side).
 2. Configure env: `API_BASE`, OIDC client, `PARTNER_ID`, default country ([§1.5](#15-client-bootstrap-and-environment)).
 3. Bootstrap HTTP client: `X-Partner-Id`, persisted `Session-Id: SID:ANON:{hostname}:{uuid}`, 401 refresh ([§1.5](#15-client-bootstrap-and-environment), [§2](#2-authentication)).
-4. Store home: `GET /shop/api/partners/{PARTNER_ID}/categories/`; enforce `is_open` and `min_order_amount` ([§3.1](#31-storefront-rules-partner-fields)).
-5. Menu: `GET /products/` → product detail → `POST /shop/api/basket/add-product/` with `options` and/or `modifier_groups` ([§4](#4-browsing-the-menu)–[§6](#6-cart-management)).
-6. Collect delivery address (local + coordinates); `POST /shop/api/basket/shipping-methods/` ([§7](#7-shipping-address--methods)).
-7. Checkout screen: `GET …/payment-methods/available/`; require login before submit unless you implement guest checkout ([§2.9](#29-login-gate-at-checkout-reference-app), [§8](#8-payment-methods)–[§9](#9-checkout)).
+4. Store home: `GET /shop/api/partners/{PARTNER_ID}/` for profile + gating (`is_open`, `min_order_amount`, `storefront.allow_anonymous_checkout`), and `GET /shop/api/partners/{PARTNER_ID}/categories/` for the menu ([§3](#3-partner-store-homepage)).
+5. Menu: `GET /products/?partner={PARTNER_ID}` (the header alone does not filter) → product detail → `POST /shop/api/basket/add-product/` with `options` and/or `modifier_groups` ([§4](#4-browsing-the-menu)–[§6](#6-cart-management)).
+6. Collect delivery address (local + coordinates); `POST /shop/api/basket/shipping-methods/?partner={PARTNER_ID}` ([§7](#7-shipping-address--methods)).
+7. Checkout screen: `GET …/payment-methods/available/?partner={PARTNER_ID}`; require login before submit unless you implement guest checkout ([§2.9](#29-guest-or-signed-in-checkout), [§8](#8-payment-methods)–[§9](#9-checkout)).
 8. `POST /shop/api/checkout/?partner={PARTNER_ID}` with full `shipping_address` (+ optional `user_address`) ([§9](#9-checkout)).
-9. If `order.payments.length > 0`: `GET /orders/{id}/` → `POST /payments/process/{reference}/` with `action: capture` ([§10](#10-complete-payment)).
+9. If `order.payments.length > 0`: `GET /orders/{id-or-number}/` → `POST /payments/process/{reference}/` with `action: capture` ([§10](#10-complete-payment)).
 10. Poll order until payment succeeds; confirmation + `GET …/receipt/?format=pdf&document=receipt` ([§11](#11-order-management)).
 11. Digital products: [Appendix C](#appendix-c-digital-assets--frontend-integration).
 
@@ -2841,7 +2865,7 @@ Common query parameters on `GET /shop/api/products/`:
 | `search`      | `burger`       | Full-text search                                             |
 | `structure`   | `standalone`   | Filter product structure (parent/child/bundle — see OpenAPI) |
 | `partner`     | `1`            | Filter products stocked for this partner (mobile sends this) |
-| `is_public`   | `true`         | Public catalog only (reference app default)                  |
+| `is_public`   | `true`         | Return only public catalog items                              |
 | `categories__id` | `10`        | Filter by category id                                        |
 | `range`       | `7` or `lunch-specials` | Public product group id or slug (requires partner scope) |
 
@@ -2873,8 +2897,8 @@ This guide covers **customer storefront checkout** for a single provisioned part
 | Voucher / offer **management**             | Create codes and offers: `/shop/api/admin/vouchers/`, `/shop/api/admin/offers/` (staff). Applying a code: [§6.5](#65-add-voucher-promo-code)                      |
 | Marketplace partner discovery              | Optional via `GET /partners/`; not required for a branded single-store site                                             |
 | Subscription wallet top-up                 | `POST /subscriptions/api/subscriptions/wallet-deposit/` — separate from shop checkout (separate from shop checkout) |
-| Deferred cash (`complete-deferred-payment`) | Requires server-signed `order` token not exposed on storefront responses — staff/admin only ([§10.7](#107-deferred-payment-staff-only))                              |
-| Appointments, domains, standalone invoices | Coordinate with your FikaChu operator for appointments, domains, and standalone invoice APIs                                                                                                             |
+| Deferred cash (`complete-deferred-payment`) | Requires server-signed `order` token not exposed on storefront responses — staff/admin only ([§10.7](#107-deferred-payment-staff-only--not-for-storefront-clients))                              |
+| Appointments, domains, standalone invoices | Separate service APIs and lifecycle flows; use their dedicated integration guides |
 | Payment provider webhooks                  | Server-side only: `POST /payments/webhook/{variant}/` — your storefront polls order status instead                                                                  |
 | Partner Pay branded flow                   | Alternate branded UX; same basket/checkout APIs                  |
 
@@ -3032,7 +3056,7 @@ The API creates **order grants** when the order enters `payment_authorized` (con
 **Cash and deferred payment**
 
 - Cash checkout often leaves the order in `pending` until payment is collected ([§9](#9-checkout), [§10](#10-complete-payment)).
-- Storefront clients **cannot** complete collection via `complete-deferred-payment` without a signed order token ([§10.7](#107-deferred-payment-staff-only)). Partner staff or admin tools settle cash and move the order to `payment_authorized`.
+- Storefront clients **cannot** complete collection via `complete-deferred-payment` without a signed order token ([§10.7](#107-deferred-payment-staff-only--not-for-storefront-clients)). Partner staff or admin tools settle cash and move the order to `payment_authorized`.
 - Until then, `GET …/orders/{id}/assets/` returns `assets: []` (HTTP 200) — show copy such as “Downloads unlock after payment is confirmed.”
 
 **Backfill:** If the order is already `payment_authorized` but grants were missing (e.g. status set without a signal), the first successful `GET …/orders/{id}/assets/` **creates grants idempotently** for eligible lines.
@@ -3069,7 +3093,7 @@ Authorization: Bearer {ACCESS_TOKEN}
 Accept: application/json
 ```
 
-**Permissions:** Same object-level `view_order` permission as [§11.2](#112-order-detail) / [§11.3](#113-order-receipt-url) (order owner or partner staff group). **403** if the caller cannot view the order. `X-Partner-Id` is required on shop routes per [Conventions](#conventions); it does not change assets filtering.
+**Permissions:** Same object-level `view_order` permission as [§11.2](#112-order-detail) / [§11.3](#113-order-receipt-invoice-document) (order owner or partner staff group). **403** if the caller cannot view the order. `X-Partner-Id` is required on shop routes per [Conventions](#conventions); it does not change assets filtering.
 
 **Response**
 
@@ -3165,7 +3189,7 @@ Authorization: Bearer {ACCESS_TOKEN}
 Accept: application/json
 ```
 
-Response shape matches order assets (including `download_url`, `download_expires_at`, and optional quota fields such as `downloads_remaining`). Subscription provisioning is tied to billing signals outside this guide; storefronts selling subscription digitals should coordinate with your FikaChu operator for invoice-backed subscription digitals and library polling.
+Response shape matches order assets (including `download_url`, `download_expires_at`, and optional quota fields such as `downloads_remaining`). Subscription provisioning is outside this guide; use the subscription product integration guide for recurring purchases and library access.
 
 One-time digitals (`access_mode: one_time` or digital class without `access_mode`) use `GET …/orders/{id}/assets/` only.
 
@@ -3174,15 +3198,15 @@ One-time digitals (`access_mode: one_time` or digital class without `access_mode
 
 | Method | Path                                             | Auth                      | Purpose                                      |
 | ------ | ------------------------------------------------ | ------------------------- | -------------------------------------------- |
-| GET    | `/shop/api/products/{pk}/digital-assets/`        | Optional (public catalog) | Pre-purchase deliverable list + preview URLs |
+| GET    | `/shop/api/products/{id-or-slug}/digital-assets/` | Optional (public catalog) | Pre-purchase deliverable list + preview URLs |
 | GET    | `/shop/api/digital-assets/preview/{token}/`      | None                      | Stream preview file                          |
-| GET    | `/shop/api/orders/{pk}/assets/`                  | Bearer + `view_order`     | Purchased files for one order                |
+| GET    | `/shop/api/orders/{id-or-number}/assets/`        | Bearer + `view_order`     | Purchased files for one order                |
 | POST   | `/shop/api/digital-assets/assets/{id}/download/` | Bearer                    | Refresh signed download URL                  |
 | GET    | `/shop/api/digital-assets/download/{token}/`     | None (signed token)       | Download bytes                               |
 | GET    | `/shop/api/digital-assets/library/`              | Bearer                    | All active grants (incl. subscription)       |
 
 
-`{pk}` on orders accepts numeric **id** or **order number**.
+`{id-or-number}` on orders accepts the numeric order `id` or the order `number` (a string, may be alphanumeric). `{id-or-slug}` on products accepts the numeric product `id` or its `slug`.
 
 **Staff-only (admin app):**
 
@@ -3224,7 +3248,7 @@ Partner staff using an admin app should use the **same** `GET /shop/api/orders/{
 
 ## Appendix D: Reference implementation map
 
-Screen-to-endpoint mapping and client module responsibilities: [`reference-client-map.md`](../../fikashop-storefront-skills/docs/reference-client-map.md)
+Screen-to-endpoint mapping and client module responsibilities: [`reference-client-map.md`](reference-client-map.md) (in the integrator skill pack, next to this guide's vendored copy)
 
 That document lists journey phases, per-section behaviors (session merge, basket cache, payment polling), and links to TypeScript/curl examples.
 
@@ -3234,13 +3258,13 @@ That document lists journey phases, per-section behaviors (session merge, basket
 
 | Topic | Guidance |
 | ----- | -------- |
-| **CORS** | Default deployment allows all origins (`CORS_ALLOW_ALL_ORIGINS`). Confirm allowed origins with your FikaChu operator before production; browser storefronts need the API host to accept your site origin. |
+| **CORS** | Browser storefronts need the API host to allow your origin. Probe before you build: `curl -i -X OPTIONS {API_BASE}/shop/api/products/ -H 'Origin: https://your-shop.example' -H 'Access-Control-Request-Method: GET'` — a correct deployment answers the preflight with `Access-Control-Allow-Origin` echoing your origin (plus `Vary: Origin`). If the preflight returns no allow-origin header (or the browser console shows a CORS error), your origin is not allowlisted: send the exact origin to whoever issued your `{PARTNER_ID}` and ask for it to be added. Server-to-server and mobile clients are not subject to CORS. |
 | **Rate limits** | Shop catalog/basket/checkout endpoints have **no** application-level throttling by default. Digital asset download refresh is throttled (~30/min per user). Do not hammer list endpoints — use pagination. |
 | **Session-Id** | **Required** for any flow with a cart ([Conventions](#conventions)). Persist locally; never rotate UUID on login. |
-| **Checkout retries** | Client disable + optional `Idempotency-Key` for authenticated shoppers ([Checkout idempotency](#checkout-idempotency-and-double-submit)). |
-| **Payment polling** | Prefer `GET …/checkout/payment-states/{id}/` ([§10.6](#106-payment-states-polling)); fall back to `GET /orders/{id}/`. Poll 2–5s for async gateways; mobile uses a single refresh. |
+| **Checkout retries** | Client disable + recommended stable `Idempotency-Key` for guest and authenticated checkout ([Checkout idempotency](#checkout-idempotency-and-double-submit)). |
+| **Payment polling** | Prefer `GET /orders/{id}/` after capture; use `GET …/checkout/payment-states/{id}/` for a lighter response. Poll 2–5s for async gateways. |
 | **Webhooks** | `POST /payments/webhook/{variant}/` is server-side only. Storefronts poll order/payment state; do not expect client webhooks. |
-| **reCAPTCHA / fraud** | Some deployments enable `API_CHECKOUT_CAPTCHA` or fraud checks on `POST /checkout/`. When enabled, checkout requires a `recaptcha` field — confirm with your operator and `{API_BASE}/docs/`. |
-| **Cash / COD** | Storefront cannot call `complete-deferred-payment` ([§10.7](#107-deferred-payment-staff-only)). Show confirmation; digital goods unlock after staff collection. |
+| **reCAPTCHA / fraud** | Off by default: with no deployment captcha settings, `POST /checkout/` accepts no `recaptcha` field and none is required. If a deployment enables it, checkout validation returns `406` with a `recaptcha` key in the error body (same shape as other field errors) — obtain a reCAPTCHA v3 token for the deployment's configured action using the **site key in your integration handover**, and retry the same checkout (same `Idempotency-Key`) with `"recaptcha": "<v3 token>"` added at the top level of the checkout body. Tokens are single-use and short-lived: fetch a fresh one per attempt, never reuse a cached token. |
+| **Cash / COD** | Storefront cannot call `complete-deferred-payment` ([§10.7](#107-deferred-payment-staff-only--not-for-storefront-clients)). Show confirmation; digital goods unlock after staff collection. |
 | **Secrets** | Keep OIDC `client_secret` (if confidential client) and refresh tokens off the client in pure SPA setups; use PKCE public clients where supported. |
 | **TLS** | Always use `https://` for `{API_BASE}` and `{OIDC_ISS}` in production. |

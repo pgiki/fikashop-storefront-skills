@@ -23,6 +23,12 @@ jobs:
       - name: Validate fixtures
         run: npm test
 
+      - name: Check storefront OpenAPI contract
+        run: npm run check:openapi
+
+      - name: Check vendored guide marker
+        run: npm run check:guide-sync
+
       - name: Check documentation links
         run: npm run check:links
 

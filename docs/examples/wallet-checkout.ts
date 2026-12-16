@@ -11,6 +11,7 @@ async function walletCheckout(
   basketId: number,
   shippingMethodCode: string,
   shippingAddress: ShippingAddress,
+  idempotencyKey: string,
 ) {
   const body = {
     basket: basketId,
@@ -29,6 +30,7 @@ async function walletCheckout(
     method: 'POST',
     sessionId,
     tokens,
+    headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(body),
   });
 

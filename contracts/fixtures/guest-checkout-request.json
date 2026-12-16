@@ -1,7 +1,7 @@
 {
   "basket": 17,
   "guest_email": "guest@example.com",
-  "shipping_method_code": "pick-up",
+  "shipping_method_code": "SelfPickup",
   "shipping_address": {
     "first_name": "Guest",
     "last_name": "User",
@@ -10,7 +10,10 @@
     "phone_number": "+255712345678",
     "location": {
       "type": "Point",
-      "coordinates": [39.2712, -6.7773]
+      "coordinates": [
+        39.2712,
+        -6.7773
+      ]
     }
   },
   "payment": {

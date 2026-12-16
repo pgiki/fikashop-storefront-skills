@@ -1,98 +1,53 @@
-# Reference implementation map
+# Storefront screen-to-API map
 
-Screen-to-API map for a typical storefront client (web or mobile). Use this with [storefront-integration.md](storefront-integration.md) and the [contracts/](../contracts/) fast path — no external repo access required.
+This is a framework-neutral implementation map for a branded single-store storefront. It describes the API tasks each screen usually needs.
 
-## Customer journey
+| Screen / task | Calls | Notes |
+|---------------|-------|-------|
+| App bootstrap | Create/persist `Session-Id`; configure API host and partner ID | Keep one UUID for the shopper and retain it across login |
+| Store home | `GET /shop/api/partners/{partner_id}/` + `GET /shop/api/partners/{partner_id}/categories/` | Profile/gating fields (`is_open`, `opening_hours`, `min_order_amount`, `storefront.allow_anonymous_checkout`) come from the partner detail call; categories endpoint returns the menu only |
+| Product browse | `GET /shop/api/products/?partner={partner_id}`, follow `next`; `GET /shop/api/products/{id}/` | `?partner=` is required to scope the list to the store (header alone returns all stores); render `display_*` prices when present |
+| Cart | `GET /shop/api/basket/`; `POST /shop/api/basket/add-product/`; patch/delete returned line URLs | Send the same `Session-Id` and partner scope |
+| Promo code | `POST /shop/api/basket/add-voucher/`; `DELETE /shop/api/basket/vouchers/{code}/` | Refresh or use the returned basket to show totals |
+| Address and delivery | `POST /shop/api/basket/shipping-methods/`; optional `GET/POST /shop/api/user-addresses/` | Saved addresses need Bearer auth; coordinates use `[longitude, latitude]` |
+| Checkout | `GET /shop/api/checkout/payment-methods/available/`; optional `/currencies/`; `POST /shop/api/checkout/` | Require a stable idempotency key and keep it for retries of that attempt |
+| Payment | `GET /shop/api/orders/{id}/`; `POST /payments/process/{payment_reference}/` | Redirect responses must be HTTPS; do not assume capture retries are idempotent |
+| Confirmation / history | `GET /shop/api/orders/{id}/`, `/orders/`, `/orders/{id}/receipt/` | Guest orders use `X-Order-Token` or the placing session where allowed |
+| Guest order handoff | OIDC login → `GET /shop/api/start-session/` → `POST /shop/api/orders/{id}/claim/` | Retain and send the guest `guest_access_token` as `X-Order-Token` |
+| Digital files | Product digital-assets listing → order assets → signed download URL | Downloads depend on the order/account's entitlement and payment state |
 
-| Phase | Screen / route | Client module | Key endpoints | Example |
-| ----- | -------------- | ------------- | ------------- | ------- |
-| Bootstrap | Splash / app init | `Config`, `HttpClient`, `AuthStore` | Persist `Session-Id`; optional `GET /auth/api/user/` | [client-setup.ts](examples/client-setup.ts) |
-| Store home | `/` or partner menu | `PartnerHomeScreen`, `CatalogStore` | `GET /partners/{PARTNER_ID}/categories/` | [curl/add-to-cart.sh](examples/curl/add-to-cart.sh) |
-| Collections | Optional shelves | Catalog / collections UI | `GET /ranges/`, `GET /products/?range=` | [curl/list-ranges.sh](examples/curl/list-ranges.sh), [CATALOG.md](../contracts/CATALOG.md#product-groups-ranges) |
-| Product | Product detail modal/page | `ProductDetailScreen` | `GET /products/{id}/` | [product-detail-modifiers.json](../contracts/fixtures/product-detail-modifiers.json) |
-| Cart / promo | Cart / checkout | `BasketStore`, checkout UI | `POST /basket/add-voucher/` then `GET /basket/` | [curl/add-voucher.sh](examples/curl/add-voucher.sh), [INTEGRATION.md](../contracts/INTEGRATION.md#voucher-promo-code) |
-| Cart | `/cart` | `CartScreen`, `BasketStore` | `GET /basket/`, `PATCH`/`DELETE` lines | [add-to-cart.ts](examples/add-to-cart.ts) |
-| Address | Address picker / landing | `AddressScreen`, `CheckoutStore` | Client geocode; `POST /basket/shipping-methods/` | [INTEGRATION.md §4](../contracts/INTEGRATION.md#4-shipping) |
-| Checkout | `/checkout` | `CheckoutScreen`, `CheckoutStore` | `GET …/payment-methods/available/`, `POST …/checkout/` | [checkout-flow.ts](examples/checkout-flow.ts) |
-| Pay | `/checkout/payment-details` | `PaymentScreen` | `GET /orders/{id}/`, `POST /payments/process/{reference}/` | [payment-capture.ts](examples/payment-capture.ts) |
-| Done | `/order-placed/{id}` | `OrderConfirmationScreen`, `OrdersStore` | `GET /orders/{id}/`, optional `GET …/receipt/` | [order-receipt.json](../contracts/fixtures/order-receipt.json) |
+## Client implementation responsibilities
 
-## Section map
+### Request setup
 
-| Guide section | Screen / route | Client module | Key behaviors | Key endpoints | Example |
-| ------------- | -------------- | ------------- | ------------- | ------------- | ------- |
-| [§1.5 Bootstrap](storefront-integration.md#15-client-bootstrap-and-environment) | App init | `Config`, `HttpClient`, `AuthStore` | Set `X-Partner-Id` on every shop call; attach `Session-Id` and Bearer; 401 → refresh token | Session-Id, Bearer, `GET /auth/api/user/` | [client-setup.ts](examples/client-setup.ts) |
-| [§2 Auth](storefront-integration.md#2-authentication) | Login / authorize | `AuthStore`, `AuthorizeScreen` | PKCE code exchange; keep same session UUID; `GET /shop/api/start-session/`; flip `ANON`→`AUTH` | OIDC token, `GET /shop/api/start-session/` | [oidc-pkce-flow.md](examples/oidc-pkce-flow.md) |
-| [§2.9 Login gate](storefront-integration.md#29-login-gate-at-checkout-reference-app) | `/checkout` | `CheckoutScreen` | Redirect to OIDC before submit if not logged in; preserve checkout preview state | OIDC redirect with `is_preview` params | [checkout-flow.ts](examples/checkout-flow.ts) |
-| [§3 Partner home](storefront-integration.md#3-partner-store-homepage) | Partner menu | `PartnerHomeScreen` | Check `partner.is_open`, `min_order_amount` | `GET /partners/{id}/categories/` | [CATALOG.md](../contracts/CATALOG.md) |
-| [§4 Catalog](storefront-integration.md#4-browsing-the-menu) | Menu, product page | `CatalogStore`, `ProductDetailScreen` | Optional `is_public=true` and `?partner=` on product lists; product `id` on add-to-cart | `GET /products/`, `GET /products/{id}/` | [product-detail-modifiers.json](../contracts/fixtures/product-detail-modifiers.json) |
-| [§4.4 Product groups](storefront-integration.md#44-product-groups-ranges) | Collections / shelves | Optional | Public ranges only; partner scope required | `GET /ranges/`, `GET /products/?range=` | [CATALOG.md](../contracts/CATALOG.md#product-groups-ranges), [list-ranges.sh](examples/curl/list-ranges.sh) |
-| [§5–6 Cart](storefront-integration.md#6-cart-management) | `/cart` | `BasketStore`, `CartScreen` | Cache basket GET ~20s unless `force` after mutation; line PATCH/DELETE use hypermedia URLs; optional promo via add-voucher then refresh basket | `GET /basket/`, `POST …/add-product/`, `POST …/add-voucher/`, line PATCH/DELETE | [add-to-cart.ts](examples/add-to-cart.ts), [add-voucher.sh](examples/curl/add-voucher.sh) |
-| [§7 Address](storefront-integration.md#7-shipping-address--methods) | Address picker | `AddressStore`, `AddressScreen` | Geocode to `[lng, lat]`; ISO-2 country; `POST …/shipping-methods/` when coords exist | `POST …/shipping-methods/`, `GET/POST /user-addresses/` | [INTEGRATION.md §4](../contracts/INTEGRATION.md#4-shipping) |
-| [§8 Payment methods](storefront-integration.md#8-payment-methods) | `/checkout` | `CheckoutStore` | Validate `input_fields` from `GET …/payment-methods/available/` | `GET …/payment-methods/available/` | [PAYMENT-FIELDS.md](../contracts/PAYMENT-FIELDS.md) |
-| [§9 Checkout](storefront-integration.md#9-checkout) | `/checkout` | `CheckoutScreen` | Always send `shipping_address`; add `user_address` when user picks saved address; disable double-submit | `POST /shop/api/checkout/` | [checkout-flow.ts](examples/checkout-flow.ts), [guest-checkout.ts](examples/guest-checkout.ts) |
-| [§10 Pay](storefront-integration.md#10-complete-payment) | Payment details | `PaymentScreen` | Two steps: `GET /orders/{id}/` then `POST /payments/process/{ref}/`; poll payment states | `GET /orders/{id}/`, `POST /payments/process/{ref}/` | [payment-capture.ts](examples/payment-capture.ts) |
-| [§11 Orders](storefront-integration.md#11-order-management) | Order history, confirmation | `OrdersStore` | Resume payment from `order.payments[].reference` | `GET /orders/`, `GET …/receipt/` | [ORDERS.md](../contracts/ORDERS.md) |
-| [Digital assets](../contracts/DIGITAL-ASSETS.md) | Library / downloads | `DigitalAssetsStore` | Poll after payment authorized; use purchase-scoped asset URLs | `GET …/digital-assets/`, `GET …/orders/{id}/assets/` | [digital-assets.ts](examples/digital-assets.ts) |
+- Read the API host, partner identifier and optional display currency from your own app configuration.
+- Send `X-Partner-Id` on store-scoped calls.
+- Keep a stable `Session-Id` for the cart; it is not an access token.
+- Send a Bearer access token only where the route needs a signed-in shopper.
+- On `401`, refresh through the OIDC issuer and retry once; if refresh fails, sign the shopper out.
 
-## Client module responsibilities
+See [client-setup.ts](examples/client-setup.ts) for a small fetch wrapper. It uses placeholders you must replace and accepts a storage adapter.
 
-### HttpClient / Config
+### Cart and checkout
 
-- Read `API_BASE`, `PARTNER_ID`, `OIDC_ISS` from environment.
-- Register request interceptor: `X-Partner-Id`, `Session-Id`, `Accept: application/json`, optional Bearer.
-- Register 401 handler: refresh OIDC token, retry once.
-- Optional: append `?partner={PARTNER_ID}` on basket, add-product, checkout, and payment-methods calls (header alone is enough for single-store sites).
+- Refresh the basket after cart/promo changes.
+- Display the shipping choices returned by the API; do not invent shipping codes.
+- Render payment input fields from the response to `payment-methods/available/`.
+- Disable checkout while a request is in flight.
+- Send the same `Idempotency-Key` when retrying the same checkout; wait for `Retry-After` on `425`.
+- If `order.payments` is empty, show confirmation. Otherwise capture the payment and follow its returned status.
 
-See [client-setup.ts](examples/client-setup.ts).
+See [checkout-flow.ts](examples/checkout-flow.ts), [guest-checkout.ts](examples/guest-checkout.ts) and [payment-capture.ts](examples/payment-capture.ts).
 
-### AuthStore
+### Guest order security
 
-- Persist `Session-Id: SID:{ANON|AUTH}:{api_hostname}:{uuid}` in durable storage.
-- On login: exchange PKCE code for tokens; call `GET /shop/api/start-session/` with **same UUID**; update header to `SID:AUTH:…`.
-- On logout: clear tokens; generate new anon session UUID.
+- Store the `guest_access_token` returned at checkout in a protected location for the order flow.
+- Send it as `X-Order-Token` when accessing that guest order without Bearer auth.
+- After sign-in, call `start-session` with the same session UUID, then claim the order with `POST /orders/{id}/claim/`.
+- Do not put guest tokens or payment references in analytics, logs or public links.
 
-See [oidc-pkce-flow.md](examples/oidc-pkce-flow.md) and [AUTH-SCREENS.md](../contracts/AUTH-SCREENS.md).
+## Optional features
 
-### BasketStore
+Product collections, recommendations, promo codes and digital products may not be configured for every store. Build the core browse/cart/checkout path first and treat optional responses as empty or unavailable.
 
-- `fetchBasket`: GET `/basket/`; cache ~20 seconds unless `{ force: true }` after add/update/remove.
-- `addToBasket`: POST `/basket/add-product/` with product `id` (numeric id, slug, or UPC); option values as **code** or numeric **id**.
-- `updateBasketLine` / `removeFromBasket`: PATCH/DELETE line hypermedia URLs from basket response.
-
-See [add-to-cart.ts](examples/add-to-cart.ts).
-
-### CheckoutStore / CheckoutScreen
-
-- On screen focus: refresh payment methods and shipping methods for current basket.
-- Format `shipping_address` with ISO-2 `country` and `location.coordinates` as `[longitude, latitude]`.
-- Include `user_address` id when user selects a saved address.
-- `onSubmitCheckout`: POST `/shop/api/checkout/`; route to payment screen if `order.payments.length > 0`.
-
-See [checkout-flow.ts](examples/checkout-flow.ts) and [wallet-checkout.ts](examples/wallet-checkout.ts).
-
-### PaymentScreen
-
-- Load order via `GET /orders/{id}/`.
-- Capture via `POST {API_BASE}/payments/process/{payments[].reference}/` (not under `shop/api`).
-- Poll `GET …/checkout/payment-states/{id}/` or `GET /orders/{id}/` until terminal status.
-
-See [payment-capture.ts](examples/payment-capture.ts).
-
-### OrdersStore
-
-- List orders, fetch receipt URL, resume incomplete payments from `payments[].reference`.
-
-See [ORDERS.md](../contracts/ORDERS.md).
-
-## Optional flows (out of scope for this skill)
-
-| Flow | Notes |
-| ---- | ----- |
-| Marketplace partner discovery | `GET /partners/` — skip for single branded storefront |
-| Subscription wallet top-up | `POST /subscriptions/api/subscriptions/wallet-deposit/` — separate from shop checkout |
-| Standalone invoicing | Invoice-backed products — coordinate with FikaChu operator |
-| Partner Pay branded flow | Alternate UX; same basket/checkout APIs |
-| Deferred cash settlement | `complete-deferred-payment` is staff-only |
-
-See [OUT-OF-SCOPE.md](../contracts/OUT-OF-SCOPE.md).
+See [OUT-OF-SCOPE.md](../contracts/OUT-OF-SCOPE.md) for APIs intentionally excluded from this customer storefront integration.

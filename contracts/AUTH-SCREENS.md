@@ -2,31 +2,29 @@
 
 Which headers to send on each storefront screen. Bearer = end-user OIDC `access_token`.
 
-| Screen | Session-Id | Bearer | X-Partner-Id | Notes |
-| ------ | ---------- | ------ | ------------ | ----- |
-| Store home / menu | `SID:ANON:…` or `AUTH` | Optional | **Required** | `GET /partners/{id}/categories/` |
-| Product list / detail | ANON or AUTH | Optional | **Required** | Include Session-Id if user may have cart |
-| Cart | ANON or AUTH | Optional | **Required** | `?partner=` optional |
-| Add / update cart | ANON or AUTH | Optional | **Required** | Session-Id **required** |
-| Apply promo code | ANON or AUTH | Optional | **Required** | `POST /basket/add-voucher/`; then refresh basket |
-| Address picker | ANON or AUTH | Optional* | **Required** | *Bearer if saving to account |
-| Shipping quote | ANON or AUTH | Optional | **Required** | `POST /basket/shipping-methods/` |
-| Checkout load | AUTH recommended | **Required**† | **Required** | Payment methods + basket recalc |
-| Checkout submit | AUTH† | **Required**† | **Required** | `POST /checkout/` |
-| Payment capture | AUTH | **Required** | Optional on capture | `POST /payments/process/{ref}/` |
-| Order list / detail | AUTH | **Required** | **Required** | Owner or staff only |
-| Order receipt | AUTH | **Required** | **Required** | `GET …/receipt/` |
-| Digital downloads | AUTH | **Required** | **Required** | `GET …/orders/{id}/assets/` |
-| Login merge | AUTH | **Required** | **Required** | `GET /start-session/` — flip ANON→AUTH, same UUID |
+| Screen / action | Session-Id | Bearer | X-Partner-Id | Notes |
+| ---------------- | ---------- | ------ | ------------ | ----- |
+| Store home / product browse | Optional | Optional | **Send** | Partner-scoped catalog routes |
+| Cart read/write | **Required** | Optional | **Send** | Same persistent session for each cart operation |
+| Apply/remove promo code | **Required** | Optional | **Send** | Apply with `POST /basket/add-voucher/`; remove with `DELETE /basket/vouchers/{code}/` |
+| Address book | Optional | **Required** | **Send** | Saved addresses belong to the signed-in shopper |
+| Shipping quote | **Required** | Optional | **Send** | Send address; `location` uses `[longitude, latitude]` |
+| Checkout methods / submit | **Required** | Optional for guest-eligible shop | **Send** | Read `storefront.allow_anonymous_checkout` from `GET /partners/{id}/` at bootstrap |
+| Payment capture | Optional | Not generally required | n/a (payments root) | Token is in `POST /payments/process/{token}/`; do not rely on Bearer for capture authorization |
+| Signed-in order history/detail | AUTH | **Required** | **Send** | The signed-in shopper must own the order |
+| Guest order/detail/receipt/payment state | Placing session or `X-Order-Token` | Optional | **Send** | Keep `guest_access_token` and send as `X-Order-Token` |
+| Claim guest order after login | AUTH | **Required** | **Send** | `POST /orders/{id-or-number}/claim/` plus `X-Order-Token` (no body) |
+| Digital downloads | AUTH | **Required** | **Send** | Requires an eligible order or account grant |
+| Login merge | Same UUID; AUTH after login | **Required** | **Send** | `GET /shop/api/start-session/` |
 
-† Reference mobile **always** requires login before checkout. Guest checkout is deployment-dependent (`OSCAR_ALLOW_ANON_CHECKOUT`); use `SID:ANON:…` only when your operator enables it.
+Guest checkout is only available when enabled for the store and deployment. The API does not provide partner onboarding; request the store ID/code, API host and OIDC client details from the organisation operating the store.
 
 ## Example header sets
 
 **Anonymous browse + cart**
 
 ```http
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Session-Id: SID:ANON:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Accept: application/json
 ```
@@ -34,18 +32,25 @@ Accept: application/json
 **Authenticated checkout**
 
 ```http
-X-Partner-Id: 1
+X-Partner-Id: {PARTNER_ID}
 Session-Id: SID:AUTH:api.fikashop.app:550e8400-e29b-41d4-a716-446655440000
 Authorization: Bearer eyJhbGciOi...
 Content-Type: application/json
 Accept: application/json
 ```
 
+**Guest order lookup** (use the signed token returned by checkout; the placing `Session-Id` also works while it is still valid)
+
+```http
+X-Partner-Id: {PARTNER_ID}
+X-Order-Token: {GUEST_ACCESS_TOKEN}
+Accept: application/json
+```
+
 **Payment capture** (payments root, not shop/api)
 
 ```http
-X-Partner-Id: 1
-Authorization: Bearer eyJhbGciOi...
+X-Partner-Id: {PARTNER_ID}
 Content-Type: application/json
 ```
 

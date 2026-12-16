@@ -1,0 +1,6100 @@
+openapi: 3.0.3
+info:
+  title: FikaChu Shop API
+  version: 1.0.0
+  description: |
+    HTTP API for **e-commerce, checkout, catalog, domains, invoicing, menus, and retailer tools**. Use this specification to discover endpoints, request and response shapes, and authentication. Interactive docs are usually available at `/docs/` on the API host.
+
+    ## Authentication
+
+    This API validates OAuth 2.0 access tokens; it does not issue shopper credentials. For a Fikashop storefront, obtain a token from the OIDC issuer provided during onboarding (Authorization Code + PKCE for browser and mobile apps), then send `Authorization: Bearer <access_token>` on authenticated requests. Do not send a client secret from a browser or mobile app.
+
+    A storefront cart also uses the `Session-Id` request header. This identifies the shopper's cart session; it is not a substitute for a Bearer token on protected account and order operations. Partner-scoped storefront requests use `X-Partner-Id` (partner numeric ID or code). See the parameter descriptions and the integration guide for the exact route-specific requirements.
+
+    ## Lists, search, and sorting
+
+    - Many lists accept **`page`** and optional **`size`** query parameters. Response shapes vary by endpoint: follow that operation's response schema; some endpoints return arrays or named objects rather than the **PaginatedResponse** pattern.
+    - Individual operations document any extra query parameters for **filters**, **search**, or **sort order** when supported.
+paths:
+  /shop/api/partners/{id}/:
+    get:
+      operationId: shop_api_partners_retrieve
+      description: A base class for all viewset
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          description: A unique integer value identifying this Fulfillment partner.
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopPartnerSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopPartnerSerializer"
+          description: ""
+  /shop/api/partners/{id}/categories/:
+    get:
+      operationId: shop_api_partners_categories_list
+      description: Get all categories for which a partner has stockrecords. Serialize the categories with their children but for the children only return children that have stockrecords for the partner as well. Also include parent categories even if they don't have direct stockrecords. Paginated list of categories only (not a full partner payload).
+      parameters:
+        - name: dist
+          required: false
+          in: query
+          schema:
+            type: number
+            format: float
+            default: 1000
+          description: Represents **Distance** in **Distance to point** filter. Default value is used only if ***point*** is passed.
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          description: A unique integer value identifying this Fulfillment partner.
+          required: true
+        - name: in_bbox
+          required: false
+          in: query
+          description: "Specify a bounding box as filter: in_bbox=min_lon,min_lat,max_lon,max_lat"
+          schema:
+            type: array
+            items:
+              type: number
+              format: float
+            minItems: 4
+            maxItems: 4
+            example:
+              - 0
+              - 0
+              - 10
+              - 10
+          style: form
+          explode: false
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: point
+          required: false
+          in: query
+          description: Point represented in **x,y** format. Represents **point** in **Distance to point filter**
+          schema:
+            type: array
+            items:
+              type: number
+              format: float
+            minItems: 2
+            maxItems: 2
+            example:
+              - 0
+              - 10
+          style: form
+          explode: false
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCategorySerializerList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCategorySerializerList"
+          description: ""
+  /shop/api/categories/:
+    get:
+      operationId: shop_api_categories_list
+      description: A base class for all viewset
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCategorySerializerList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCategorySerializerList"
+          description: ""
+  /shop/api/categories/{id}/:
+    get:
+      operationId: shop_api_categories_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopCategorySerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopCategorySerializer"
+          description: ""
+  /shop/api/categories/{breadcrumbs}/:
+    get:
+      operationId: shop_api_categories_breadcrumb_list
+      description: Same as CategoryViewset but registered on breadcrumb URLs with a distinct operationId.
+      parameters:
+        - in: path
+          name: breadcrumbs
+          schema:
+            type: string
+            pattern: ^.*$
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCategorySerializerList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCategorySerializerList"
+          description: ""
+  /shop/api/countries/:
+    get:
+      operationId: shop_api_countries_list
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedCountryList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedCountryList"
+          description: ""
+  /shop/api/countries/{iso_3166_1_a2}/:
+    get:
+      operationId: shop_api_countries_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: iso_3166_1_a2
+          schema:
+            type: string
+            title: ISO 3166-1 alpha-2
+          description: A unique value identifying this Country.
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Country"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/Country"
+          description: ""
+  /shop/api/options/:
+    get:
+      operationId: shop_api_options_list
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedOptionList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedOptionList"
+          description: ""
+  /shop/api/options/{id}/:
+    get:
+      operationId: shop_api_options_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Option"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/Option"
+          description: ""
+  /shop/api/attribute-option-groups/:
+    get:
+      operationId: shop_api_attribute_option_groups_list
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedAttributeOptionGroupList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedAttributeOptionGroupList"
+          description: ""
+  /shop/api/attribute-option-groups/{id}/:
+    get:
+      operationId: shop_api_attribute_option_groups_retrieve
+      description: Get an attribute option group by its ID.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttributeOptionGroup"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/AttributeOptionGroup"
+          description: ""
+  /shop/api/products/:
+    get:
+      operationId: shop_api_products_list
+      description: Paginated public product list. Add ``?partner=<id-or-code>`` to return only products that have a priced, in-stock stockrecord for that partner. The ``X-Partner-Id`` header alone does **not** filter this list — the ``partner`` query parameter is what selects partner scoping. Optional ``?range=`` (product group id or slug) returns resolved membership for that public partner range; requires partner scope.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedProductLinkList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedProductLinkList"
+          description: ""
+  /shop/api/products/{id}/:
+    get:
+      operationId: shop_api_products_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/Product"
+          description: ""
+  /shop/api/products/{id}/digital-assets/:
+    get:
+      operationId: shop_api_products_digital_assets_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/ranges/:
+    get:
+      operationId: shop_api_ranges_list
+      description: List public product groups (Oscar ranges) for a partner. Requires partner scope via ``?partner=``, ``X-Partner-Id``, or session. Only ``is_public`` merchant ranges are returned. List membership products with ``GET /shop/api/products/?range={id}&partner=…`` (the ``partner`` query parameter is required there — the header alone does not filter the product list).
+      parameters:
+        - in: header
+          name: X-Partner-Id
+          schema:
+            type: string
+          description: Partner PK or code (alternative to ``?partner=``).
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - in: query
+          name: partner
+          schema:
+            type: string
+          description: Partner PK or code. Required unless ``X-Partner-Id`` or session partner is set.
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopRangeList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopRangeList"
+          description: ""
+  /shop/api/ranges/{id}/:
+    get:
+      operationId: shop_api_ranges_retrieve
+      description: "Retrieve one public product group for a partner. Requires partner scope. Non-public or other-partner ranges return 404. Products: ``GET /shop/api/products/?range={id}&partner=…``."
+      parameters:
+        - in: header
+          name: X-Partner-Id
+          schema:
+            type: string
+          description: Partner PK or code (alternative to ``?partner=``).
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: partner
+          schema:
+            type: string
+          description: Partner PK or code. Required unless ``X-Partner-Id`` or session partner is set.
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopRange"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopRange"
+          description: ""
+  /shop/api/basket/:
+    get:
+      operationId: shop_api_basket_retrieve
+      description: Current partner's Open basket (``X-Partner-Id`` / ``?partner=``).
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+          description: ""
+  /shop/api/basket/add-product/:
+    post:
+      operationId: shop_api_basket_add_product_create
+      description: |2-
+            Add a certain quantity of a product to the basket.
+
+            POST(id, quantity)
+            {
+                "id": "209",
+                "quantity": 6
+            }
+
+            If you've got some options to configure for the product to add to the
+            basket, you should pass the optional ``options`` property:
+            ```json
+            {
+                "id": "209",
+                "quantity": 6,
+                "options": [{
+                    "option": "code_1",
+                    "value": "some value"
+                }],
+                "modifier_groups": {
+                    "3": [
+                     {
+                        "id": 18081,
+                        "quantity": 1
+                     }
+                    ],
+                    "4": [
+                        {
+                            "id": 18144,
+                            "quantity": 2
+                        },
+                        {
+                            "id": 18143,
+                            "quantity": 1
+                        }
+                    ]
+                }
+            }
+        ```
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopStorefrontBasketSerializerRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/ShopStorefrontBasketSerializerRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ShopStorefrontBasketSerializerRequest"
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+          description: ""
+  /shop/api/basket/add-voucher/:
+    post:
+      operationId: shop_api_basket_add_voucher_create
+      description: Partner-scoped voucher codes for whitelabel checkouts.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoucherRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/VoucherRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/VoucherRequest"
+        required: true
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Voucher"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/Voucher"
+          description: ""
+  /shop/api/basket/vouchers/{code}/:
+    delete:
+      operationId: shop_basket_remove_voucher
+      description: Remove a voucher from the current partner-scoped basket.
+      summary: Remove a promo code from the current basket
+      parameters:
+        - in: path
+          name: code
+          schema:
+            type: string
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+          description: ""
+  /shop/api/basket/recommendations/:
+    get:
+      operationId: shop_api_basket_recommendations
+      description: Ranked cross-sell for the current partner basket (curated first).
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: query
+          name: size
+          schema:
+            type: integer
+          description: Max recommendations (default 4, max 8)
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductLink"
+            text/html:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductLink"
+          description: ""
+  /shop/api/basket/shipping-methods/:
+    get:
+      operationId: shop_api_basket_shipping_methods_retrieve
+      description: |-
+        Get the available shipping methods and their cost for this order.
+
+        GET:
+        A list of shipping method details and the prices.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+          description: ""
+    post:
+      operationId: shop_api_basket_shipping_methods_create
+      description: |-
+        Basket shipping methods; when ``pos_cart_signature`` is posted, quote against
+        the POS cart contents instead of the session basket.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingAddressRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/ShippingAddressRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ShippingAddressRequest"
+        required: true
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+          description: ""
+  /shop/api/baskets/{id}/:
+    delete:
+      operationId: shop_api_baskets_destroy
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "204":
+          description: No response body
+  /shop/api/baskets/{basket_pk}/lines/{id}/:
+    patch:
+      operationId: shop_api_baskets_lines_partial_update
+      description: |-
+        Only the field `quantity` can be changed in this view.
+        All other fields are readonly.
+      parameters:
+        - in: path
+          name: basket_pk
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchedShopBasketLineSerializerRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/PatchedShopBasketLineSerializerRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/PatchedShopBasketLineSerializerRequest"
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopBasketLineSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopBasketLineSerializer"
+          description: ""
+    delete:
+      operationId: shop_api_baskets_lines_destroy
+      description: |-
+        Only the field `quantity` can be changed in this view.
+        All other fields are readonly.
+      parameters:
+        - in: path
+          name: basket_pk
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "204":
+          description: No response body
+  /shop/api/user-addresses/:
+    get:
+      operationId: shop_api_user_addresses_list
+      summary: List saved user addresses
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopUserAddressSerializerList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopUserAddressSerializerList"
+          description: ""
+    post:
+      operationId: shop_api_user_addresses_create
+      summary: Create saved user address
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShopUserAddressSerializerRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/ShopUserAddressSerializerRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ShopUserAddressSerializerRequest"
+        required: true
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopUserAddressSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopUserAddressSerializer"
+          description: ""
+  /shop/api/user-addresses/{id}/:
+    get:
+      operationId: shop_api_user_addresses_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopUserAddressSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopUserAddressSerializer"
+          description: ""
+    patch:
+      operationId: shop_api_user_addresses_partial_update
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchedShopUserAddressSerializerRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/PatchedShopUserAddressSerializerRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/PatchedShopUserAddressSerializerRequest"
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopUserAddressSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopUserAddressSerializer"
+          description: ""
+    delete:
+      operationId: shop_api_user_addresses_destroy
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "204":
+          description: No response body
+  /shop/api/checkout/payment-methods/available/:
+    get:
+      operationId: shop_checkout_payment_methods_available
+      description: |-
+        Return partner-specific `shop.payment` payment provider options for checkout.
+
+        Send ``X-Currency`` to list only methods supporting that currency;
+        each row carries its ``supported_currencies``.
+      summary: Available checkout payment methods for partner/basket
+      parameters:
+        - in: header
+          name: X-Currency
+          schema:
+            type: string
+          description: Optional ISO 4217 currency code. Only lists methods supporting that currency; each row carries its supported_currencies. Unknown/unrated codes, or codes no enabled method supports for this partner, return 400.
+        - in: query
+          name: country
+          schema:
+            type: string
+          description: Optional ISO 3166-1 alpha-2 country code. Only lists methods available in that country (methods with no countries match every country).
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCheckoutPaymentMethodSerializerList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopCheckoutPaymentMethodSerializerList"
+          description: ""
+  /shop/api/checkout/payment-methods/currencies/:
+    get:
+      operationId: shop_checkout_payment_method_currencies
+      description: |-
+        Supported display currencies per partner payment method.
+
+        Union across the partner's **enabled** methods (mirrors the available-
+        methods listing: active + ``?country=`` + display-settlement + guest
+        filtering, with public-cash fallback); each method row carries its
+        own effective list (per-partner override → source-type default →
+        provider capability → platform ``CURRENCIES``).
+      summary: Supported currencies per partner payment method
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/checkout/:
+    post:
+      operationId: shop_api_checkout_create
+      description: |-
+        Checkout and begin collecting payment.
+
+        POST(basket, shipping_address, wfrs_source_account,
+             [total, shipping_method_code, shipping_charge, billing_address]):
+        {
+            "basket": 1,
+            "guest_email": "foo@example.com",
+            "total": "100.0",
+            "shipping_charge": {
+                "currency": "EUR",
+                "excl_tax": "10.0",
+                "tax": "0.6"
+            },
+            "shipping_method_code": "no-shipping-required",
+            "shipping_address": {
+                "country": "NL",
+                "first_name": "Henk",
+                "last_name": "Van den Heuvel",
+                "line1": "Roemerlaan 44",
+                "line2": "",
+                "line3": "",
+                "line4": "Kroekingen",
+                "notes": "Niet STUK MAKEN OK!!!!",
+                "phone_number": "+31 26 370 4887",
+                "postcode": "7777KK",
+                "state": "Gerendrecht",
+                "title": "Mr"
+            },
+            "payment": {
+                "cash": {
+                    "amount": "100.00"
+                }
+            }
+        }
+
+        Returns the order object.
+      summary: Checkout basket and collect payment
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+        - $ref: "#/components/parameters/FikashopIdempotencyKey"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutOpenAPIRequestRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/CheckoutOpenAPIRequestRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/CheckoutOpenAPIRequestRequest"
+        required: true
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+          description: ""
+        "406":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutOpenAPIRequest"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/CheckoutOpenAPIRequest"
+          description: ""
+  /shop/api/checkout/payment-states/{id}/:
+    get:
+      operationId: shop_checkout_payment_states_retrieve
+      summary: Payment method states for an order
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentStatesOpenAPIResponse"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaymentStatesOpenAPIResponse"
+          description: ""
+        "404":
+          description: No response body
+  /shop/api/orders/:
+    get:
+      operationId: shop_api_orders_list
+      description: A base class for all viewset
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - name: ordering
+          required: false
+          in: query
+          description: Which field to use when ordering the results.
+          schema:
+            type: string
+        - name: page
+          required: false
+          in: query
+          description: A page number within the paginated result set.
+          schema:
+            type: integer
+        - name: search
+          required: false
+          in: query
+          description: A search term.
+          schema:
+            type: string
+        - name: size
+          required: false
+          in: query
+          description: Number of results to return per page.
+          schema:
+            type: integer
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopStorefrontOrderSerializerList"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/PaginatedShopStorefrontOrderSerializerList"
+          description: ""
+  /shop/api/orders/{id}/:
+    get:
+      operationId: shop_api_orders_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+          description: ""
+  /shop/api/orders/{id}/claim/:
+    post:
+      operationId: shop_order_claim
+      description: Attach a guest Oscar order to the authenticated shopper using X-Order-Token.
+      summary: Claim a guest order after login
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+          description: ""
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderClaimUnauthorized"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/OrderClaimUnauthorized"
+          description: ""
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderClaimForbidden"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/OrderClaimForbidden"
+          description: ""
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderClaimNotFound"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/OrderClaimNotFound"
+          description: ""
+  /shop/api/orders/{id}/cancel/:
+    post:
+      operationId: shop_order_cancel
+      description: Shopper-owned cancel. Does not use the admin order API.
+      summary: Cancel an order owned by the authenticated shopper
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+          description: ""
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCancelUnauthorized"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/OrderCancelUnauthorized"
+          description: ""
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCancelNotFound"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/OrderCancelNotFound"
+          description: ""
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCancelConflict"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/OrderCancelConflict"
+          description: ""
+  /shop/api/orders/{id}/receipt/:
+    get:
+      operationId: shop_api_orders_receipt_retrieve
+      description: Get-or-create the commercial invoice for an order (JSON or PDF).
+      summary: Order receipt (invoice document)
+      parameters:
+        - in: query
+          name: document
+          schema:
+            type: string
+            enum:
+              - invoice
+              - receipt
+          description: PDF variant when `format=pdf`. `receipt` overlays receipt labels; `invoice` uses stored labels.
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - json
+              - pdf
+          description: "`json` (default) returns the invoice; `pdf` streams a PDF."
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDetailSerializer"
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+          description: ""
+  /shop/api/orders/{id}/assets/:
+    get:
+      operationId: shop_api_orders_assets_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopOrderToken"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/digital-assets/preview/{token}/:
+    get:
+      operationId: shop_api_digital_assets_preview_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: token
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+            text/html:
+              schema:
+                type: string
+                format: binary
+          description: ""
+        "403":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/digital-assets/assets/{id}/download/:
+    post:
+      operationId: shop_api_digital_assets_assets_download_create
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+        "403":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/digital-assets/download/{token}/:
+    get:
+      operationId: shop_api_digital_assets_download_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: token
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+            text/html:
+              schema:
+                type: string
+                format: binary
+          description: ""
+        "403":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/digital-assets/library/:
+    get:
+      operationId: shop_api_digital_assets_library_retrieve
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/start-session/:
+    get:
+      operationId: shop_start_session
+      description: Api for logging in users for specifically merging baskets with previous baskets which the user had
+      summary: Start authenticated shop session and merge baskets
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopRequiredSessionId"
+      tags:
+        - shop
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartSessionResponseSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/StartSessionResponseSerializer"
+          description: ""
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StartSessionUnauthorizedSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/StartSessionUnauthorizedSerializer"
+          description: ""
+  /auth/api/user/:
+    get:
+      operationId: auth_current_user_retrieve
+      summary: Get current authenticated user
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+      tags:
+        - auth
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoreUserDetailSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/CoreUserDetailSerializer"
+          description: ""
+    patch:
+      operationId: auth_current_user_update
+      summary: Update current authenticated user
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+      tags:
+        - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchedCoreUserDetailSerializerRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/PatchedCoreUserDetailSerializerRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/PatchedCoreUserDetailSerializerRequest"
+      security:
+        - oauth2Bearer: []
+        - sessionAuth: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CoreUserDetailSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/CoreUserDetailSerializer"
+          description: ""
+  /payments/process/{token}/:
+    post:
+      operationId: payments_process_post
+      description: |-
+        Per-payment callback: ``/payments/process/<token>/``.
+
+        Forwards to the configured provider's ``process_data`` (webhooks, redirects, etc.).
+      summary: Payment provider callback (POST)
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: token
+          schema:
+            type: string
+          required: true
+      tags:
+        - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+        "400":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+        "404":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+components:
+  schemas:
+    AttributeOptionGroup:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        options:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+          maxLength: 128
+        code:
+          type: string
+          nullable: true
+          title: Unique identifier
+          maxLength: 255
+      required:
+        - name
+        - options
+        - url
+    BookBasic:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          nullable: true
+          description: Name of the book
+          maxLength: 128
+        currency:
+          type: string
+          description: Currency
+          maxLength: 5
+        icon_name:
+          type: string
+          nullable: true
+          description: Lucide icon export name, e.g. Wallet
+          maxLength: 64
+      required:
+        - id
+    CheckoutOpenAPIRequest:
+      type: object
+      description: Documented checkout POST body; runtime uses dynamic :class:`CheckoutSerializer`.
+      properties:
+        basket:
+          type: integer
+          description: Open basket id from GET /shop/api/basket/ or basket_id from start-session.
+        guest_email:
+          type: string
+          format: email
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_method_code:
+          type: string
+        shipping_charge:
+          type: object
+          additionalProperties: {}
+        shipping_address:
+          $ref: "#/components/schemas/InlineShippingAddress"
+        billing_address:
+          $ref: "#/components/schemas/InlineBillingAddress"
+        user_address:
+          type: integer
+          description: Saved address book entry id when shipping_address is omitted.
+        payment:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+          description: Map of payment method code to method-specific fields.
+      required:
+        - basket
+        - payment
+    CheckoutOpenAPIRequestRequest:
+      type: object
+      description: Documented checkout POST body; runtime uses dynamic :class:`CheckoutSerializer`.
+      properties:
+        basket:
+          type: integer
+          description: Open basket id from GET /shop/api/basket/ or basket_id from start-session.
+        guest_email:
+          type: string
+          format: email
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_method_code:
+          type: string
+          minLength: 1
+        shipping_charge:
+          type: object
+          additionalProperties: {}
+        shipping_address:
+          $ref: "#/components/schemas/InlineShippingAddressRequest"
+        billing_address:
+          $ref: "#/components/schemas/InlineBillingAddressRequest"
+        user_address:
+          type: integer
+          description: Saved address book entry id when shipping_address is omitted.
+        payment:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+          description: Map of payment method code to method-specific fields.
+      required:
+        - basket
+        - payment
+    ChildProduct:
+      type: object
+      description: Serializer for child products
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        upc:
+          type: string
+          nullable: true
+          description: Universal Product Code (UPC) is an identifier for a product which is not specific to a particular  supplier. Eg an ISBN for a book.
+          maxLength: 64
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        structure:
+          enum:
+            - standalone
+            - parent
+            - child
+            - modifier
+          type: string
+          description: |-
+            * `standalone` - Stand-alone product
+            * `parent` - Parent product
+            * `child` - Child product
+            * `modifier` - Modifier
+          x-spec-enum-id: a88e91d836a9a14c
+          title: Product structure
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_updated:
+          type: string
+          format: date-time
+          readOnly: true
+        recommended_products:
+          type: array
+          items:
+            type: string
+            format: uri
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductAttributeValue"
+        categories:
+          type: array
+          items:
+            type: string
+            description: Category breadcrumb path (e.g. ``books/fiction``).
+        product_class:
+          type: string
+          nullable: true
+        price:
+          type: string
+          format: uri
+          readOnly: true
+        availability:
+          type: string
+          format: uri
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        stockrecords:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+        - availability
+        - date_created
+        - date_updated
+        - id
+        - price
+        - product_class
+        - stockrecords
+        - url
+    CoreUserDetailSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        is_phone_verified:
+          type: boolean
+          readOnly: true
+        is_verified:
+          type: boolean
+          readOnly: true
+        full_name:
+          type: string
+          readOnly: true
+        avatar:
+          type: string
+          format: uri
+          readOnly: true
+        profile_id:
+          type: integer
+          readOnly: true
+        extra:
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        is_staff:
+          type: boolean
+          readOnly: true
+          title: Staff status
+          description: Designates whether the user can log into this admin site.
+        is_superuser:
+          type: boolean
+          readOnly: true
+          title: Superuser status
+          description: Designates that this user has all permissions without explicitly assigning them.
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Active
+          description: Designates whether this user should be treated as active. Unselect this instead of deleting accounts.
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - avatar
+        - currency
+        - date_joined
+        - extra
+        - full_name
+        - id
+        - is_active
+        - is_phone_verified
+        - is_staff
+        - is_superuser
+        - is_verified
+        - permissions
+        - phone
+        - profile_id
+        - username
+    Country:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        iso_3166_1_a3:
+          type: string
+          title: ISO 3166-1 alpha-3
+          maxLength: 3
+        iso_3166_1_numeric:
+          type: string
+          maxLength: 3
+        printable_name:
+          type: string
+          title: Country name
+          maxLength: 128
+        name:
+          type: string
+          title: Official name
+          maxLength: 128
+        display_order:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Higher the number, higher the country in the list.
+        is_shipping_country:
+          type: boolean
+      required:
+        - name
+        - printable_name
+        - url
+    InlineBillingAddress:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+          description: ISO 3166-1 alpha-2 country code.
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+                - 12.9721
+                - 77.5933
+              minItems: 2
+              maxItems: 3
+          nullable: true
+          description: The exact location of the user. Useful when estimating shipping prices
+      required:
+        - country
+        - id
+        - line1
+    InlineBillingAddressRequest:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+          description: ISO 3166-1 alpha-2 country code.
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          minLength: 1
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+                - 12.9721
+                - 77.5933
+              minItems: 2
+              maxItems: 3
+          nullable: true
+          description: The exact location of the user. Useful when estimating shipping prices
+      required:
+        - country
+        - line1
+    InlineShippingAddress:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+          description: ISO 3166-1 alpha-2 country code.
+        location:
+          type: string
+          nullable: true
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+      required:
+        - country
+        - id
+        - line1
+    InlineShippingAddressRequest:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+          description: ISO 3166-1 alpha-2 country code.
+        location:
+          type: string
+          nullable: true
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          minLength: 1
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+      required:
+        - country
+        - line1
+    InlineSurcharge:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        code:
+          type: string
+          title: Surcharge code
+          maxLength: 128
+        incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Surcharge (inc. tax)
+        excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Surcharge (excl. tax)
+      required:
+        - code
+        - name
+    InvoiceDetailSerializer:
+      type: object
+      description: |-
+        Single serializer for invoice CRUD, JSON/view responses, and PDF/UBL generation payloads.
+        Accepts legacy keys ``from`` / ``to`` and flattened template_* keys; nested line items
+        use ``InvoiceItemInputSerializer`` on write and ``InvoiceItemSerializer`` on read.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uuid:
+          type: string
+          readOnly: true
+          description: Unique identifier for the invoice which can be used to access it
+        from_address:
+          type: string
+          description: From address for the invoicing business
+        to_address:
+          type: string
+          description: Billing address
+        ship_to:
+          type: string
+          description: Shipping address
+        logo:
+          type: string
+          format: uri
+          description: Logo URL for the invoicing business
+          maxLength: 200
+        number:
+          type: string
+          description: Invoice number
+          maxLength: 64
+        currency:
+          type: string
+          maxLength: 3
+        date:
+          type: string
+          format: date-time
+        payment_terms:
+          type: string
+          description: Short note + pay link, shown on PDF and APIs
+        accepted_payment_methods:
+          type: array
+          items:
+            type: string
+          nullable: true
+        external_invoice_reference:
+          type: string
+        settlement_rules_version:
+          type: string
+        settlement_rules_hash:
+          type: string
+        settlement_rules:
+          nullable: true
+        due_date:
+          type: string
+          format: date-time
+          nullable: true
+        fields: {}
+        discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        service_fee:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          description: Service fee for the service rendered. Applicable for credit transactions or subscription online service
+        shipping:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        amount_paid:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        status:
+          enum:
+            - pending
+            - paid
+            - overdue
+            - cancelled
+            - partially_paid
+            - unpaid
+          type: string
+          description: |-
+            * `pending` - Pending
+            * `paid` - Paid
+            * `overdue` - Overdue
+            * `cancelled` - Cancelled
+            * `partially_paid` - Partially Paid
+            * `unpaid` - Unpaid
+          x-spec-enum-id: 3a03b2c0a5769c3b
+        notes:
+          type: string
+        terms:
+          type: string
+        template_fields: {}
+        locale:
+          type: string
+          maxLength: 16
+        created_by:
+          type: integer
+          nullable: true
+          description: User who created this invoice record (attribution). Not the payer/wallet owner.
+        payer_wallet:
+          type: string
+          nullable: true
+          description: Hordak wallet account id (``hordak.Account`` pk or UUID). Use a JSON string (e.g. `"8842"` or `"c0ccdf64-…"`) in requests; API responses serialize this field as a string.
+        payee_wallet:
+          type: string
+          nullable: true
+          description: Hordak wallet account id (``hordak.Account`` pk or UUID). Use a JSON string (e.g. `"8842"` or `"c0ccdf64-…"`) in requests; API responses serialize this field as a string.
+        payer:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        payee:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        subject:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        book:
+          allOf:
+            - $ref: "#/components/schemas/BookBasic"
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        last_updated:
+          type: string
+          format: date-time
+          readOnly: true
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceItemDetailSerializer"
+        subtotal:
+          type: number
+          format: double
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        discounts_value:
+          type: number
+          format: double
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        tax_value:
+          type: number
+          format: double
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        shipping_value:
+          type: number
+          format: double
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        total:
+          type: number
+          format: double
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        balance:
+          type: number
+          format: double
+          maximum: 1000000000000000
+          minimum: -1000000000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        display_currency:
+          type: string
+          readOnly: true
+        display_subtotal:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        display_total:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        display_balance:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        exchange_rate:
+          type: string
+          readOnly: true
+        fiscal:
+          type: string
+          readOnly: true
+        can_edit:
+          type: boolean
+          readOnly: true
+        can_manually_mark_paid:
+          type: boolean
+          readOnly: true
+        supports_online_payment:
+          type: boolean
+          readOnly: true
+        payment_methods:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        public_pay_blocked:
+          type: boolean
+          readOnly: true
+        public_pay_blocked_reason:
+          type: string
+          readOnly: true
+      required:
+        - balance
+        - book
+        - can_edit
+        - can_manually_mark_paid
+        - created
+        - discounts_value
+        - display_balance
+        - display_currency
+        - display_subtotal
+        - display_total
+        - exchange_rate
+        - fiscal
+        - from_address
+        - id
+        - items
+        - last_updated
+        - payee
+        - payer
+        - payment_methods
+        - public_pay_blocked
+        - public_pay_blocked_reason
+        - shipping_value
+        - subject
+        - subtotal
+        - supports_online_payment
+        - tax_value
+        - total
+        - uuid
+    InvoiceItemDetailSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        quantity:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        unit_cost:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        tax_code:
+          type: integer
+          maximum: 5
+          minimum: 1
+          nullable: true
+        fields:
+          description: Optional line metadata (e.g. tax_code for fiscalization).
+      required:
+        - id
+        - name
+    Nested:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        caption:
+          type: string
+          nullable: true
+          description: The caption of the uploaded image
+          maxLength: 1024
+        text_ocr:
+          nullable: true
+          description: The text output from OCR engine
+        partner:
+          type: integer
+          nullable: true
+          description: The partner who is verified and photos linked to
+        submission:
+          type: integer
+          nullable: true
+        user:
+          type: integer
+        session_id:
+          type: string
+          description: The session id for the submission for easy linking with the submission
+          maxLength: 255
+        client_upload_id:
+          type: string
+          default: ""
+          description: Client content-hash / UUID for offline upload dedupe
+          maxLength: 255
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        last_updated:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - created
+        - file
+        - id
+        - last_updated
+        - session_id
+    OfferDiscount:
+      type: object
+      properties:
+        description:
+          type: string
+        name:
+          type: string
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+      required:
+        - amount
+        - description
+        - name
+    OfferDiscountRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+      required:
+        - amount
+        - description
+        - name
+    Option:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        code:
+          type: string
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 128
+        type:
+          enum:
+            - text
+            - integer
+            - boolean
+            - float
+            - date
+            - select
+            - radio
+            - multi_select
+            - checkbox
+          type: string
+          description: |-
+            * `text` - Text
+            * `integer` - Integer
+            * `boolean` - True / False
+            * `float` - Float
+            * `date` - Date
+            * `select` - Select
+            * `radio` - Radio
+            * `multi_select` - Multi select
+            * `checkbox` - Checkbox
+          x-spec-enum-id: 412e217b39c31dca
+        required:
+          type: boolean
+          title: Is this option required?
+        help_text:
+          type: string
+          nullable: true
+          description: Help text shown to the user on the add to cart form
+          maxLength: 255
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+          title: Ordering
+          description: Controls the ordering of product options on product detail pages
+        option_group:
+          type: string
+          format: uri
+          nullable: true
+          description: Select an option group if using type "Option" or "Multi Option"
+      required:
+        - code
+        - name
+        - url
+    OrderCancelConflict:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    OrderCancelNotFound:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    OrderCancelUnauthorized:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    OrderClaimForbidden:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    OrderClaimNotFound:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    OrderClaimUnauthorized:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    OrderLine:
+      type: object
+      description: Live-rate converted money; defines ``_display_source`` + optional overrides.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        stockrecord:
+          type: string
+          format: uri
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        price_currency:
+          type: string
+          maxLength: 12
+        price_excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        price_incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        price_incl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        price_excl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        order:
+          type: string
+          format: uri
+        partner_phone_number:
+          type: string
+        partner_name:
+          type: string
+        partner_id:
+          type: integer
+        product:
+          $ref: "#/components/schemas/ShopProductCheckoutSerializer"
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineAttribute"
+        modifier_groups:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        display_currency:
+          type: string
+          readOnly: true
+        display_price_incl_tax:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        exchange_rate:
+          type: string
+          readOnly: true
+      required:
+        - display_currency
+        - display_price_incl_tax
+        - exchange_rate
+        - id
+        - modifier_groups
+        - order
+        - partner_id
+        - partner_name
+        - partner_phone_number
+        - price_currency
+        - price_excl_tax
+        - price_excl_tax_excl_discounts
+        - price_incl_tax
+        - price_incl_tax_excl_discounts
+        - stockrecord
+        - url
+    OrderLineAttribute:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        value: {}
+        option:
+          $ref: "#/components/schemas/ShopOptionSerializer"
+      required:
+        - id
+        - url
+        - value
+    OrderPaymentDetail:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        variant:
+          type: string
+          maxLength: 255
+        variant_name:
+          type: string
+        status:
+          enum:
+            - waiting
+            - preauth
+            - confirmed
+            - rejected
+            - refunded
+            - error
+            - input
+            - cancelled
+          type: string
+          description: |-
+            * `waiting` - Waiting for confirmation
+            * `preauth` - Pre-authorized
+            * `confirmed` - Confirmed
+            * `rejected` - Rejected
+            * `refunded` - Refunded
+            * `error` - Error
+            * `input` - Input
+            * `cancelled` - Cancelled
+          x-spec-enum-id: a229c6d8213cd1c0
+          readOnly: true
+        total:
+          type: number
+          format: double
+          maximum: 10000000
+          minimum: -10000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        captured_amount:
+          type: number
+          format: double
+          maximum: 10000000
+          minimum: -10000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        reference:
+          type: string
+          readOnly: true
+        transaction_id:
+          type: string
+          maxLength: 255
+        message:
+          type: string
+        extra_data: {}
+        payment_method:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        display_currency:
+          type: string
+          readOnly: true
+        display_total:
+          type: number
+          readOnly: true
+        display_captured_amount:
+          type: number
+          readOnly: true
+        exchange_rate:
+          type: string
+          readOnly: true
+      required:
+        - display_captured_amount
+        - display_currency
+        - display_total
+        - exchange_rate
+        - extra_data
+        - id
+        - payment_method
+        - reference
+        - status
+        - variant
+        - variant_name
+    OrderPaymentSource:
+      type: object
+      description: Lean Oscar Source row for order tenders (cash + gateway).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+        name:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          maxLength: 12
+        amount_allocated:
+          type: number
+          format: double
+          readOnly: true
+        amount_debited:
+          type: number
+          format: double
+          readOnly: true
+        reference:
+          type: string
+          maxLength: 255
+        display_currency:
+          type: string
+          readOnly: true
+        display_amount_allocated:
+          type: number
+          readOnly: true
+        display_amount_debited:
+          type: number
+          readOnly: true
+        exchange_rate:
+          type: string
+          readOnly: true
+      required:
+        - amount_allocated
+        - amount_debited
+        - code
+        - display_amount_allocated
+        - display_amount_debited
+        - display_currency
+        - exchange_rate
+        - id
+        - name
+    PaginatedAttributeOptionGroupList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttributeOptionGroup"
+    PaginatedCountryList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/Country"
+    PaginatedOptionList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+    PaginatedProductLinkList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductLink"
+    PaginatedShopCategorySerializerList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopCategorySerializer"
+    PaginatedShopCheckoutPaymentMethodSerializerList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopCheckoutPaymentMethodSerializer"
+    PaginatedShopRangeList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopRange"
+    PaginatedShopStorefrontOrderSerializerList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+    PaginatedShopUserAddressSerializerList:
+      type: object
+      required:
+        - count
+        - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopUserAddressSerializer"
+    PatchedCoreUserDetailSerializerRequest:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        username:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        referral_code:
+          type: string
+          writeOnly: true
+          minLength: 1
+    PatchedShopBasketLineSerializerRequest:
+      type: object
+      description: Live-rate converted money; defines ``_display_source`` + optional overrides.
+      properties:
+        product:
+          $ref: "#/components/schemas/ShopProductCheckoutSerializerRequest"
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        price_currency:
+          type: string
+          minLength: 1
+          title: Currency
+          maxLength: 12
+        basket:
+          type: string
+          format: uri
+          title: Cart
+        stockrecord:
+          type: string
+          format: uri
+    PatchedShopUserAddressSerializerRequest:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          minLength: 1
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+        is_default_for_shipping:
+          type: boolean
+          title: Default shipping address?
+        is_default_for_billing:
+          type: boolean
+          title: Default billing address?
+        num_orders_as_shipping_address:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Number of Orders as Shipping Address
+        num_orders_as_billing_address:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Number of Orders as Billing Address
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+                - 12.9721
+                - 77.5933
+              minItems: 2
+              maxItems: 3
+          nullable: true
+          description: The exact location of the user. Useful when estimating shipping prices
+        country:
+          type: string
+          minLength: 1
+          title: ISO 3166-1 alpha-2
+    PaymentStatesOpenAPIResponse:
+      type: object
+      properties:
+        order_status:
+          type: string
+        payment_method_states:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+          nullable: true
+      required:
+        - order_status
+    Product:
+      type: object
+      description: Serializer for public api with added modifier groups, strategy fields for price and availability
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        upc:
+          type: string
+          nullable: true
+          description: Universal Product Code (UPC) is an identifier for a product which is not specific to a particular  supplier. Eg an ISBN for a book.
+          maxLength: 64
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        structure:
+          enum:
+            - standalone
+            - parent
+            - child
+            - modifier
+          type: string
+          description: |-
+            * `standalone` - Stand-alone product
+            * `parent` - Parent product
+            * `child` - Child product
+            * `modifier` - Modifier
+          x-spec-enum-id: a88e91d836a9a14c
+          title: Product structure
+        parent:
+          type: integer
+          nullable: true
+          title: Parent product
+          description: Only choose a parent product if you're creating a child product.  For example if this is a size 4 of a particular t-shirt.  Leave blank if this is a stand-alone product (i.e. there is only one version of this product).
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_updated:
+          type: string
+          format: date-time
+          readOnly: true
+        recommended_products:
+          type: array
+          items:
+            type: string
+            format: uri
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductAttributeValue"
+        categories:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        product_class:
+          type: string
+          readOnly: true
+        is_digital:
+          type: boolean
+          readOnly: true
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+        price:
+          type: string
+          format: uri
+          readOnly: true
+        availability:
+          type: string
+          format: uri
+          readOnly: true
+        stockrecords:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChildProduct"
+      required:
+        - availability
+        - categories
+        - date_created
+        - date_updated
+        - id
+        - is_digital
+        - price
+        - product_class
+        - stockrecords
+        - url
+    ProductAttributeValue:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        name:
+          type: string
+          readOnly: true
+        value:
+          type: string
+          description: Product attribute value (type depends on attribute definition).
+        code:
+          type: string
+          readOnly: true
+      required:
+        - code
+        - name
+        - value
+    ProductImage:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          nullable: true
+          maxLength: 255
+        original:
+          type: string
+          format: uri
+        caption:
+          type: string
+          maxLength: 200
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: An image with a display order of zero will be the primary image for a product
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - date_created
+        - id
+        - original
+    ProductLink:
+      type: object
+      description: |-
+        Summary serializer for list view, listing all products.
+
+        This serializer can be easily made to show any field on ``ProductSerializer``,
+        just add fields to the ``OSCARAPI_PRODUCTDETAIL_FIELDS`` setting.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        upc:
+          type: string
+          nullable: true
+          description: Universal Product Code (UPC) is an identifier for a product which is not specific to a particular  supplier. Eg an ISBN for a book.
+          maxLength: 64
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        structure:
+          enum:
+            - standalone
+            - parent
+            - child
+            - modifier
+          type: string
+          description: |-
+            * `standalone` - Stand-alone product
+            * `parent` - Parent product
+            * `child` - Child product
+            * `modifier` - Modifier
+          x-spec-enum-id: a88e91d836a9a14c
+          title: Product structure
+        parent:
+          type: integer
+          nullable: true
+          title: Parent product
+          description: Only choose a parent product if you're creating a child product.  For example if this is a size 4 of a particular t-shirt.  Leave blank if this is a stand-alone product (i.e. there is only one version of this product).
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_updated:
+          type: string
+          format: date-time
+          readOnly: true
+        recommended_products:
+          type: array
+          items:
+            type: string
+            format: uri
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductAttributeValue"
+        categories:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        product_class:
+          type: string
+          readOnly: true
+        is_digital:
+          type: boolean
+          readOnly: true
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductImage"
+        price:
+          type: string
+          format: uri
+          readOnly: true
+        availability:
+          type: string
+          format: uri
+          readOnly: true
+        stockrecords:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/Option"
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChildProduct"
+      required:
+        - availability
+        - categories
+        - date_created
+        - date_updated
+        - id
+        - is_digital
+        - price
+        - product_class
+        - stockrecords
+        - url
+    ShippingAddress:
+      type: object
+      description: Used on checkout POST; country is ISO code (not a hyperlinked URL).
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+          description: ISO 3166-1 alpha-2 country code.
+        location:
+          type: string
+          nullable: true
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+      required:
+        - country
+        - line1
+        - url
+    ShippingAddressRequest:
+      type: object
+      description: Used on checkout POST; country is ISO code (not a hyperlinked URL).
+      properties:
+        country:
+          type: string
+          pattern: ^[A-Z]{2}$
+          description: ISO 3166-1 alpha-2 country code.
+        location:
+          type: string
+          nullable: true
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          minLength: 1
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+      required:
+        - country
+        - line1
+    ShopBasketLineSerializer:
+      type: object
+      description: Live-rate converted money; defines ``_display_source`` + optional overrides.
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        product:
+          $ref: "#/components/schemas/ShopProductCheckoutSerializer"
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Nested"
+          readOnly: true
+        price_currency:
+          type: string
+          title: Currency
+          maxLength: 12
+        price_excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        price_incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        price_incl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        price_excl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          readOnly: true
+        is_tax_known:
+          type: boolean
+          readOnly: true
+        warning:
+          type: string
+          readOnly: true
+        basket:
+          type: string
+          format: uri
+          title: Cart
+        stockrecord:
+          type: string
+          format: uri
+        parent_id:
+          type: integer
+          nullable: true
+          description: The parent line of this line. Useful for modifier groups options
+          readOnly: true
+        modifier_groups:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_updated:
+          type: string
+          format: date-time
+          readOnly: true
+        display_currency:
+          type: string
+          readOnly: true
+        display_price_incl_tax:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        exchange_rate:
+          type: string
+          readOnly: true
+      required:
+        - attributes
+        - basket
+        - date_created
+        - date_updated
+        - display_currency
+        - display_price_incl_tax
+        - exchange_rate
+        - is_tax_known
+        - modifier_groups
+        - parent_id
+        - price_excl_tax
+        - price_excl_tax_excl_discounts
+        - price_incl_tax
+        - price_incl_tax_excl_discounts
+        - stockrecord
+        - url
+        - warning
+    ShopCategorySerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        breadcrumbs:
+          type: string
+          readOnly: true
+        children:
+          type: array
+          items:
+            type: object
+          readOnly: true
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        code:
+          type: string
+          nullable: true
+          maxLength: 255
+        description:
+          type: string
+        meta_title:
+          type: string
+          nullable: true
+          maxLength: 255
+        meta_description:
+          type: string
+          nullable: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        is_public:
+          type: boolean
+          description: Show this category in search results and catalogue listings.
+        ancestors_are_public:
+          type: boolean
+          title: Ancestor categories are public
+          description: The ancestors of this category are public
+        cover_image:
+          type: string
+          format: uri
+          nullable: true
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        date_updated:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+        - breadcrumbs
+        - children
+        - date_created
+        - date_updated
+        - id
+        - name
+        - slug
+        - url
+    ShopCheckoutConfigFieldSerializer:
+      type: object
+      description: |-
+        Public (checkout) representation of a config field.
+
+        We intentionally do NOT expose the current configured value, since this
+        data contains provider secrets (eg API keys).
+      properties:
+        code:
+          type: string
+          maxLength: 64
+        label:
+          type: string
+          maxLength: 255
+        type:
+          enum:
+            - string
+            - schema
+            - secret
+            - decimal
+            - phone_number
+            - integer
+            - float
+            - date
+            - time
+            - datetime
+            - boolean
+          type: string
+          description: |-
+            * `string` - String
+            * `schema` - Schema
+            * `secret` - Secret
+            * `decimal` - Decimal
+            * `phone_number` - Phone Number
+            * `integer` - Integer
+            * `float` - Float
+            * `date` - Date
+            * `time` - Time
+            * `datetime` - Datetime
+            * `boolean` - Boolean
+          x-spec-enum-id: 6951b4d03704a134
+        is_required:
+          type: boolean
+        help_text:
+          type: string
+          nullable: true
+        default_value:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        schema:
+          nullable: true
+          description: "The schema for the config field. Useful for validation and only needed if type is schema. e.g. { 'type': 'string', 'minlength': 1, 'max_length': 255 }"
+      required:
+        - default_value
+        - label
+        - type
+    ShopCheckoutPaymentMethodSerializer:
+      type: object
+      description: Public representation of a payment method option a checkout client can select.
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        method_type:
+          type: string
+        description:
+          type: string
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+        input_fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopCheckoutConfigFieldSerializer"
+        countries:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        supported_currencies:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+        - code
+        - countries
+        - description
+        - input_fields
+        - method_type
+        - name
+        - supported_currencies
+    ShopOpeningHourSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        weekday:
+          enum:
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+            - 6
+            - 7
+            - 8
+          type: integer
+          description: |-
+            * `1` - Monday
+            * `2` - Tuesday
+            * `3` - Wednesday
+            * `4` - Thursday
+            * `5` - Friday
+            * `6` - Saturday
+            * `7` - Sunday
+            * `8` - Public Holidays
+          x-spec-enum-id: 4a93b2869f809b3c
+          title: ISO Weekday
+          minimum: 0
+          maximum: 2147483647
+        is_open:
+          type: boolean
+        weekday_name:
+          type: string
+          readOnly: true
+        start:
+          type: string
+          format: time
+          nullable: true
+          description: Leaving start and end time empty is displayed as 'Closed'
+        end:
+          type: string
+          format: time
+          nullable: true
+          description: Leaving start and end time empty is displayed as 'Closed'
+        partner:
+          type: integer
+      required:
+        - id
+        - weekday
+        - weekday_name
+    ShopOptionSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        code:
+          type: string
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 128
+        option_group:
+          type: string
+          format: uri
+          nullable: true
+          description: Select an option group if using type "Option" or "Multi Option"
+      required:
+        - code
+        - id
+        - name
+        - url
+    ShopPartnerAddressSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        phone_number:
+          type: string
+          description: For notifying the warehouse managers
+          maxLength: 128
+        line1:
+          type: string
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        country:
+          type: string
+          title: ISO 3166-1 alpha-2
+        formatted_address:
+          type: string
+          readOnly: true
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+                - 12.9721
+                - 77.5933
+              minItems: 2
+              maxItems: 3
+          nullable: true
+          description: The exact location of the partner
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        is_default:
+          type: boolean
+      required:
+        - country
+        - formatted_address
+        - id
+        - line1
+        - url
+    ShopPartnerSerializer:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        wallet_id:
+          type: string
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        code:
+          type: string
+        name:
+          type: string
+          maxLength: 128
+        business_type:
+          type: string
+          nullable: true
+        storefront:
+          $ref: "#/components/schemas/StorefrontSettings"
+        email:
+          type: string
+          format: email
+          nullable: true
+          description: Default email
+          maxLength: 254
+        phone_number:
+          type: string
+          nullable: true
+          description: Required to setup a whatsapp shop
+          maxLength: 128
+        bio:
+          type: string
+          description: A short description of the business
+          maxLength: 512
+        description:
+          type: string
+          nullable: true
+          maxLength: 1024
+        logo:
+          type: string
+          format: uri
+          description: The logo of the business
+        cover_photo:
+          type: string
+          format: uri
+          description: The background cover photo of the business
+        min_order_amount:
+          type: number
+          format: double
+          maximum: 100000000
+          minimum: -100000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Minimum order amount
+          description: The minimum order amount for the business to deliver
+        is_active:
+          type: boolean
+        is_featured:
+          type: boolean
+        is_open:
+          type: boolean
+          readOnly: true
+        social_links:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopSocialLinkSerializer"
+        allow_shipping:
+          type: boolean
+          description: If True, delivery options will be presented
+        allow_store_pickup:
+          type: boolean
+          title: Has Store Pickup
+          description: If True, self pickup shipping option is added
+        allow_dine_in:
+          type: boolean
+        allow_flexible_delivery:
+          type: boolean
+          description: If True, the business will contact the customer to discuss the delivery price
+        opening_hours:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopOpeningHourSerializer"
+          readOnly: true
+        primary_address:
+          allOf:
+            - $ref: "#/components/schemas/ShopPartnerAddressSerializer"
+          readOnly: true
+      required:
+        - id
+        - is_open
+        - opening_hours
+        - primary_address
+        - url
+        - wallet_id
+    ShopProductCheckoutSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        upc:
+          type: string
+          nullable: true
+          description: Universal Product Code (UPC) is an identifier for a product which is not specific to a particular  supplier. Eg an ISBN for a book.
+          maxLength: 64
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        image_url:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        is_digital:
+          type: boolean
+          readOnly: true
+        product_class:
+          type: string
+          readOnly: true
+        categories:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+        - categories
+        - id
+        - image_url
+        - is_digital
+        - product_class
+        - slug
+        - url
+    ShopProductCheckoutSerializerRequest:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        upc:
+          type: string
+          nullable: true
+          description: Universal Product Code (UPC) is an identifier for a product which is not specific to a particular  supplier. Eg an ISBN for a book.
+          maxLength: 64
+        slug:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+      required:
+        - slug
+    ShopRange:
+      type: object
+      description: |-
+        Storefront product group (Oscar range).
+
+        Membership products are listed via ``GET /shop/api/products/?range={id}&partner=…``
+        (``partner`` query parameter required), not embedded here.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          readOnly: true
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShopRangeImage"
+          readOnly: true
+        product_count:
+          type: integer
+          description: Resolved public membership size (rules + pins − exclusions).
+          readOnly: true
+      required:
+        - description
+        - id
+        - images
+        - name
+        - product_count
+        - slug
+    ShopRangeImage:
+      type: object
+      description: Public gallery image for a product group (Oscar range).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        original:
+          type: string
+          format: uri
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        display_order:
+          type: integer
+          readOnly: true
+          description: An image with a display order of zero will be the primary image
+      required:
+        - caption
+        - display_order
+        - id
+        - original
+    ShopSocialLinkSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        platform:
+          enum:
+            - facebook
+            - instagram
+            - x
+            - tiktok
+            - youtube
+            - snapchat
+            - telegram
+            - website
+          type: string
+          description: |-
+            * `facebook` - Facebook
+            * `instagram` - Instagram
+            * `x` - X (Formerly Twitter)
+            * `tiktok` - TikTok
+            * `youtube` - YouTube
+            * `snapchat` - Snapchat
+            * `telegram` - Telegram
+            * `website` - Website
+          x-spec-enum-id: 5a673c73ec6e066b
+        link:
+          type: string
+          format: uri
+          maxLength: 512
+        partner:
+          type: integer
+      required:
+        - id
+        - link
+        - partner
+        - platform
+    ShopStorefrontBasketSerializer:
+      type: object
+      description: Live-rate converted money; defines ``_display_source`` + optional overrides.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        owner:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          enum:
+            - Open
+            - Merged
+            - Saved
+            - Frozen
+            - Submitted
+          type: string
+          description: |-
+            * `Open` - Open - currently active
+            * `Merged` - Merged - superceded by another cart
+            * `Saved` - Saved - for items to be purchased later
+            * `Frozen` - Frozen - the cart cannot be modified
+            * `Submitted` - Submitted - has been ordered at the checkout
+          x-spec-enum-id: 8bf34ffcd943a0fa
+        lines:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        total_excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_excl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_incl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        currency:
+          type: string
+        voucher_discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherDiscount"
+        offer_discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/OfferDiscount"
+        is_tax_known:
+          type: boolean
+          readOnly: true
+        is_shipping_required:
+          type: boolean
+          readOnly: true
+        surcharges:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        partner:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        display_currency:
+          type: string
+          readOnly: true
+        display_total_incl_tax:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        exchange_rate:
+          type: string
+          readOnly: true
+      required:
+        - display_currency
+        - display_total_incl_tax
+        - exchange_rate
+        - id
+        - is_shipping_required
+        - is_tax_known
+        - lines
+        - partner
+        - surcharges
+        - url
+    ShopStorefrontBasketSerializerRequest:
+      type: object
+      description: Live-rate converted money; defines ``_display_source`` + optional overrides.
+      properties:
+        owner:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          enum:
+            - Open
+            - Merged
+            - Saved
+            - Frozen
+            - Submitted
+          type: string
+          description: |-
+            * `Open` - Open - currently active
+            * `Merged` - Merged - superceded by another cart
+            * `Saved` - Saved - for items to be purchased later
+            * `Frozen` - Frozen - the cart cannot be modified
+            * `Submitted` - Submitted - has been ordered at the checkout
+          x-spec-enum-id: 8bf34ffcd943a0fa
+        total_excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_excl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_incl_tax_excl_discounts:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        total_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        currency:
+          type: string
+          minLength: 1
+        voucher_discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/VoucherDiscountRequest"
+        offer_discounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/OfferDiscountRequest"
+    ShopStorefrontOrderSerializer:
+      type: object
+      description: |-
+        Frozen-quote converted money (``obj.display_currency``/``exchange_rate``).
+
+        Falls back to live conversion for legacy rows without a locked quote.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+          title: Order number
+          maxLength: 128
+        basket:
+          type: string
+          format: uri
+          nullable: true
+          title: Cart
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        num_lines:
+          type: integer
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLine"
+          readOnly: true
+        owner:
+          type: string
+          format: uri
+          readOnly: true
+        billing_address:
+          $ref: "#/components/schemas/Nested"
+        currency:
+          type: string
+          maxLength: 12
+        total_incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Order total (inc. tax)
+        total_excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Order total (excl. tax)
+        shipping_incl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Shipping charge (inc. tax)
+        shipping_excl_tax:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+          title: Shipping charge (excl. tax)
+        shipping_address:
+          $ref: "#/components/schemas/Nested"
+        shipping_method:
+          type: string
+          maxLength: 128
+        shipping_code:
+          type: string
+          maxLength: 128
+        status:
+          type: string
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          readOnly: true
+        date_placed:
+          type: string
+          format: date-time
+        offer_discounts:
+          type: array
+          items:
+            type: object
+          readOnly: true
+        voucher_discounts:
+          type: array
+          items:
+            type: object
+          readOnly: true
+        surcharges:
+          type: array
+          items:
+            $ref: "#/components/schemas/InlineSurcharge"
+        payment_sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderPaymentSource"
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderPaymentDetail"
+          readOnly: true
+        guest_access_token:
+          type: string
+          nullable: true
+          readOnly: true
+        display_currency:
+          type: string
+          nullable: true
+          maxLength: 3
+        exchange_rate:
+          type: string
+          readOnly: true
+        display_total_incl_tax:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+      required:
+        - date_placed
+        - display_total_incl_tax
+        - email
+        - exchange_rate
+        - guest_access_token
+        - id
+        - lines
+        - num_lines
+        - number
+        - offer_discounts
+        - owner
+        - payment_sources
+        - payments
+        - total_excl_tax
+        - total_incl_tax
+        - url
+        - voucher_discounts
+    ShopUserAddressSerializer:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+        is_default_for_shipping:
+          type: boolean
+          title: Default shipping address?
+        is_default_for_billing:
+          type: boolean
+          title: Default billing address?
+        num_orders_as_shipping_address:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Number of Orders as Shipping Address
+        num_orders_as_billing_address:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Number of Orders as Billing Address
+        hash:
+          type: string
+          readOnly: true
+          title: Address Hash
+        date_created:
+          type: string
+          format: date-time
+          readOnly: true
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+                - 12.9721
+                - 77.5933
+              minItems: 2
+              maxItems: 3
+          nullable: true
+          description: The exact location of the user. Useful when estimating shipping prices
+        country:
+          type: string
+          title: ISO 3166-1 alpha-2
+        user:
+          type: integer
+          readOnly: true
+      required:
+        - country
+        - date_created
+        - hash
+        - id
+        - line1
+        - user
+    ShopUserAddressSerializerRequest:
+      type: object
+      description: |-
+        Mixin for parsing restql query from request.
+
+        NOTE: We are using `request.GET` instead of
+        `request.query_params` because this might be
+        called before DRF request is created(i.e from dispatch).
+        This means `request.query_params` might not be available
+        when this mixin is used.
+      properties:
+        title:
+          enum:
+            - Mr
+            - Miss
+            - Mrs
+            - Ms
+            - Dr
+            - ""
+          type: string
+          description: |-
+            * `Mr` - Mr
+            * `Miss` - Miss
+            * `Mrs` - Mrs
+            * `Ms` - Ms
+            * `Dr` - Dr
+          x-spec-enum-id: ee9378dd6b700e70
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        line1:
+          type: string
+          minLength: 1
+          title: First line of address
+          maxLength: 255
+        line2:
+          type: string
+          title: Second line of address
+          maxLength: 255
+        line3:
+          type: string
+          title: Third line of address
+          maxLength: 255
+        line4:
+          type: string
+          title: City
+          maxLength: 255
+        state:
+          type: string
+          title: State/County
+          maxLength: 255
+        postcode:
+          type: string
+          title: Post/Zip-code
+          maxLength: 64
+        phone_number:
+          type: string
+          description: In case we need to call you about your order
+          maxLength: 128
+        notes:
+          type: string
+          title: Instructions
+          description: Tell us anything we should know when delivering your order.
+        is_default_for_shipping:
+          type: boolean
+          title: Default shipping address?
+        is_default_for_billing:
+          type: boolean
+          title: Default billing address?
+        num_orders_as_shipping_address:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Number of Orders as Shipping Address
+        num_orders_as_billing_address:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Number of Orders as Billing Address
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+                - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+                - 12.9721
+                - 77.5933
+              minItems: 2
+              maxItems: 3
+          nullable: true
+          description: The exact location of the user. Useful when estimating shipping prices
+        country:
+          type: string
+          minLength: 1
+          title: ISO 3166-1 alpha-2
+      required:
+        - country
+        - line1
+    StartSessionResponseSerializer:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/CoreUserDetailSerializer"
+        basket_id:
+          type: integer
+        baskets:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+        - basket_id
+        - user
+    StartSessionUnauthorizedSerializer:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+        - detail
+    StorefrontSettings:
+      type: object
+      properties:
+        mode:
+          enum:
+            - food_ordering
+            - grocery
+            - retail_shop
+            - booking_first
+            - beauty_booking
+            - job_request
+          type: string
+          description: |-
+            * `food_ordering` - Food ordering
+            * `grocery` - Grocery
+            * `retail_shop` - Retail shop
+            * `booking_first` - Booking first
+            * `beauty_booking` - Beauty booking
+            * `job_request` - Job request
+          x-spec-enum-id: 7ad710316cc4f15d
+        primary_cta:
+          enum:
+            - order
+            - shop
+            - book
+            - request_quote
+          type: string
+          description: |-
+            * `order` - Order
+            * `shop` - Shop
+            * `book` - Book
+            * `request_quote` - Request quote
+          x-spec-enum-id: 05be5648e67fbc44
+        catalog_layout:
+          enum:
+            - menu_list
+            - product_grid
+            - aisle_grid
+            - services_list
+          type: string
+          description: |-
+            * `menu_list` - Menu list
+            * `product_grid` - Product grid
+            * `aisle_grid` - Aisle grid
+            * `services_list` - Services list
+          x-spec-enum-id: 1c8f46d8f8bf1963
+        copy_pack:
+          type: string
+          description: Key for client copy dictionaries (usually matches mode).
+          maxLength: 64
+        commerce_enabled:
+          type: boolean
+        catalog_search_enabled:
+          type: boolean
+          description: When enabled, the customer storefront shows the catalog search field. Disable to hide search without leaving a stale active filter.
+        booking_enabled:
+          type: boolean
+        printable_menu_enabled:
+          type: boolean
+        modifiers_mode:
+          enum:
+            - full
+            - limited
+            - off
+          type: string
+          description: |-
+            * `full` - Full
+            * `limited` - Limited
+            * `off` - Off
+          x-spec-enum-id: 188d5b5ad404afee
+        quantity_stepper_enabled:
+          type: boolean
+        staff_picker_enabled:
+          type: boolean
+        job_site_address_required:
+          type: boolean
+        quote_flow_enabled:
+          type: boolean
+        hide_prices:
+          type: boolean
+          description: When enabled, the customer storefront hides product and service prices. Useful for request-a-quote businesses.
+        mission:
+          type: string
+          description: "Storefront about: mission statement shown to customers."
+        vision:
+          type: string
+          description: "Storefront about: vision statement shown to customers."
+        is_maintenance_mode:
+          type: boolean
+          title: Maintenance mode
+          description: When enabled, the customer storefront shows a branded holding page instead of catalog, booking, or menu.
+        theme_seed:
+          type: string
+          description: "Hex brand color for MD3 theming (e.g. #98CB3E). Leave empty to use the platform default."
+          maxLength: 7
+        allow_anonymous_checkout:
+          type: boolean
+          description: If True, the customer can checkout as a guest
+        allow_empty_guest_email:
+          type: boolean
+          description: If True, the customer can checkout as a guest without providing an email
+        anonymous_guest_email_placeholder:
+          type: string
+          description: The placeholder email for anonymous guests
+          maxLength: 255
+    Voucher:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        name:
+          type: string
+          description: This will be shown in the checkout and basket once the coupon is entered
+          maxLength: 128
+        code:
+          type: string
+          description: Case insensitive / No spaces allowed
+          maxLength: 128
+        start_datetime:
+          type: string
+          format: date-time
+        end_datetime:
+          type: string
+          format: date-time
+      required:
+        - code
+        - end_datetime
+        - name
+        - start_datetime
+    VoucherDiscount:
+      type: object
+      properties:
+        description:
+          type: string
+        name:
+          type: string
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        voucher:
+          $ref: "#/components/schemas/Voucher"
+      required:
+        - amount
+        - description
+        - name
+    VoucherDiscountRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        amount:
+          type: number
+          format: double
+          maximum: 10000000000
+          minimum: -10000000000
+          exclusiveMaximum: true
+          exclusiveMinimum: true
+        voucher:
+          $ref: "#/components/schemas/VoucherRequest"
+      required:
+        - amount
+        - description
+        - name
+    VoucherRequest:
+      type: object
+      description: Correctly map oscar fields to serializer fields.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: This will be shown in the checkout and basket once the coupon is entered
+          maxLength: 128
+        code:
+          type: string
+          minLength: 1
+          description: Case insensitive / No spaces allowed
+          maxLength: 128
+        start_datetime:
+          type: string
+          format: date-time
+        end_datetime:
+          type: string
+          format: date-time
+      required:
+        - code
+        - end_datetime
+        - name
+        - start_datetime
+  securitySchemes:
+    oauth2Bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: OAuth2
+      description: Include a valid OAuth 2.0 access token in the `Authorization` header. Obtain the token from the authorization server used with your integration; this API will reject expired or invalid tokens.
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: Session cookie set by the API host after browser login (`sessionid`). Intended for interactive or same-site web apps, not for most native or third-party server integrations.
+  parameters:
+    FikashopCurrency:
+      name: X-Currency
+      in: header
+      required: false
+      description: Optional ISO 4217 display currency. The API returns `display_*` fields when conversion is available; base currency fields remain the chargeable amounts. Unsupported or unrated currency codes may return 400.
+      schema:
+        type: string
+        example: USD
+    FikashopIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Recommended on checkout POSTs. Reuse the same key when retrying the same checkout after a network error; create a new key for a new checkout attempt.
+      schema:
+        type: string
+        maxLength: 200
+    FikashopOrderToken:
+      name: X-Order-Token
+      in: header
+      required: false
+      description: Signed `guest_access_token` returned by guest checkout. Use to retrieve that guest order and its receipt/payment state without a Bearer token.
+      schema:
+        type: string
+    FikashopPartnerId:
+      name: X-Partner-Id
+      in: header
+      required: false
+      description: Partner numeric ID or partner code. Send on partner-scoped storefront requests; it takes precedence over a partner stored in the shop session.
+      schema:
+        type: string
+    FikashopRequiredSessionId:
+      name: Session-Id
+      in: header
+      required: true
+      description: Persistent shop-cart session, formatted `SID:ANON:<api-hostname>:<uuid>` or `SID:AUTH:<api-hostname>:<uuid>`. Keep the same UUID when a shopper signs in. This identifies the cart; it does not authenticate a user.
+      schema:
+        type: string
+    FikashopSessionId:
+      name: Session-Id
+      in: header
+      required: false
+      description: Persistent shop-cart session, formatted `SID:ANON:<api-hostname>:<uuid>` or `SID:AUTH:<api-hostname>:<uuid>`. Keep the same UUID when a shopper signs in. Required for cart, checkout, and start-session flows; it does not authenticate a user.
+      schema:
+        type: string
+tags:
+  - name: shop
+    description: Storefront commerce and partner administration — **`/shop/api/`**. For a third-party storefront, use the public partner/catalog routes and the session-scoped basket/checkout routes; `/shop/api/admin/` is for authorized partner staff and is not part of the customer storefront flow. A partner scope header and persistent `Session-Id` are used by storefront calls.
+  - name: payments
+    description: Payment processing — **`/payments/`**. A storefront calls `POST /payments/process/{token}/` after checkout to begin or continue payment. Provider webhooks use `POST /payments/webhook/{variant}/` and are server-to-server.
+  - name: auth
+    description: OIDC-compatible current-user and logout compatibility endpoints — **`/auth/api/`**.

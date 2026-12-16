@@ -1,0 +1,29 @@
+{
+  "code": "FikaChu|economy|cash",
+  "name": "FikaChu delivery",
+  "kind": "courier",
+  "fulfilment_address": {
+    "id": 9,
+    "line1": "North Warehouse",
+    "city": "Dar es Salaam",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        39.219,
+        -6.801
+      ]
+    },
+    "distance_km": 2.4,
+    "is_default": false
+  },
+  "fulfilment_warning": "Some items will be fulfilled from a nearby warehouse.",
+  "fulfilment_warning_detail": {
+    "code": "overflow",
+    "message": "Some items will be fulfilled from a nearby warehouse.",
+    "chosen_address_id": 9,
+    "short_stockrecord_ids": [
+      123,
+      456
+    ]
+  }
+}

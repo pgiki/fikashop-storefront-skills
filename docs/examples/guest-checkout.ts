@@ -1,5 +1,5 @@
 /**
- * Guest checkout when OSCAR_ALLOW_ANON_CHECKOUT is enabled.
+ * Guest checkout when storefront.allow_anonymous_checkout is enabled.
  * POST /shop/api/checkout/ with SID:ANON session only.
  */
 import { PARTNER_ID, shopApi } from './client-setup';
@@ -7,12 +7,15 @@ import { PARTNER_ID, shopApi } from './client-setup';
 async function guestCheckout(
   sessionId: string,
   basketId: number,
+  shippingMethodCode: string,
   shippingAddress: Record<string, unknown>,
+  idempotencyKey: string,
+  guestEmail?: string,
 ) {
   const body = {
     basket: basketId,
-    guest_email: 'guest@example.com',
-    shipping_method_code: 'pick-up',
+    ...(guestEmail ? { guest_email: guestEmail } : {}),
+    shipping_method_code: shippingMethodCode,
     shipping_address: shippingAddress,
     payment: {
       cash: {
@@ -26,6 +29,7 @@ async function guestCheckout(
   const res = await shopApi(`/checkout/?partner=${PARTNER_ID}`, {
     method: 'POST',
     sessionId,
+    headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(body),
   });
 
@@ -34,10 +38,15 @@ async function guestCheckout(
     throw new Error(JSON.stringify(err));
   }
 
-  const order = await res.json();
+  const order = await res.json() as {
+    id: number;
+    payments?: unknown[];
+    guest_access_token?: string;
+  };
   return {
     order,
     needsPayment: (order.payments?.length ?? 0) > 0,
+    guestAccessToken: order.guest_access_token,
   };
 }
 

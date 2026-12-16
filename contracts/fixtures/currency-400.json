@@ -1,0 +1,9 @@
+{
+  "detail": "Unsupported currency 'ZAR'. Supported currencies: EUR, TZS, UGX, USD.",
+  "supported_currencies": [
+    "EUR",
+    "TZS",
+    "UGX",
+    "USD"
+  ]
+}

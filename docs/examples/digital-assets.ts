@@ -10,8 +10,13 @@ async function loadProductDeliverables(productId: number | string, sessionId: st
   return res.json();
 }
 
-async function loadOrderDownloads(orderId: number, sessionId: string, tokens: TokenStore) {
-  const res = await shopApi(`/orders/${orderId}/assets/`, { sessionId, tokens });
+async function loadOrderDownloads(
+  orderId: number,
+  sessionId: string,
+  tokens?: TokenStore,
+  orderToken?: string,
+) {
+  const res = await shopApi(`/orders/${orderId}/assets/`, { sessionId, tokens, orderToken });
   if (!res.ok) throw new Error(`order assets failed: ${res.status}`);
   return res.json() as Promise<{
     order_id: number;
@@ -29,17 +34,16 @@ function isDownloadExpired(expiresAt?: string): boolean {
   return new Date(expiresAt).getTime() - 30_000 < Date.now();
 }
 
-async function refreshDownloadUrl(assetId: number, tokens: TokenStore) {
-  const res = await fetch(
-    `${process.env.API_BASE ?? 'https://api.fikashop.app'}/shop/api/digital-assets/assets/${assetId}/download/`,
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${tokens.getAccessToken()}`,
-        Accept: 'application/json',
-      },
-    },
-  );
+async function refreshDownloadUrl(
+  assetId: number,
+  sessionId: string,
+  tokens: TokenStore,
+) {
+  const res = await shopApi(`/digital-assets/assets/${assetId}/download/`, {
+    method: 'POST',
+    sessionId,
+    tokens,
+  });
   if (!res.ok) throw new Error(`refresh download failed: ${res.status}`);
   return res.json() as Promise<{ download_url: string; download_expires_at: string }>;
 }

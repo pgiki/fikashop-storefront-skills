@@ -5,11 +5,16 @@
   "scripts": {
     "test": "vitest run",
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit",
-    "check:links": "vitest run tests/links.test.ts"
+    "check:links": "node scripts/check-links.mjs && vitest run tests/links.test.ts",
+    "sync:openapi": "node scripts/check-openapi-drift.mjs --write",
+    "check:openapi": "node scripts/check-openapi-drift.mjs",
+    "check:guide-sync": "bash scripts/check-guide-sync.sh",
+    "check:contract-drift": "npm run check:openapi && npm run check:guide-sync"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "vitest": "^3.0.0",
+    "yaml": "^2.9.1"
   }
 }

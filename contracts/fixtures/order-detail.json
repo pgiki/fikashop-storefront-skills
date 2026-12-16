@@ -2,14 +2,14 @@
   "id": 902,
   "number": "100000902",
   "status": "Pending",
-  "total_incl_tax": "15500.00",
+  "total_incl_tax": 15500.0,
   "currency": "TZS",
   "lines": [
     {
       "id": 1201,
       "quantity": 1,
       "title": "Classic Burger",
-      "price_incl_tax": "13500.00",
+      "price_incl_tax": 13500.0,
       "product": {
         "id": 42,
         "title": "Classic Burger",
@@ -17,7 +17,7 @@
       },
       "display_currency": "USD",
       "exchange_rate": "0.0004",
-      "display_price_incl_tax": "5.40"
+      "display_price_incl_tax": 5.4
     }
   ],
   "payments": [
@@ -26,7 +26,7 @@
       "variant": "mpesa",
       "variant_name": "M-Pesa",
       "status": "waiting",
-      "total": "15500.00",
+      "total": 15500.0,
       "reference": "gw-token-def456",
       "payment_method": {
         "code": "mpesa",
@@ -44,5 +44,5 @@
   ],
   "display_currency": "USD",
   "exchange_rate": "0.0004",
-  "display_total_incl_tax": "6.20"
+  "display_total_incl_tax": 6.2
 }

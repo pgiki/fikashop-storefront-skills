@@ -18,6 +18,9 @@ function base64url(buffer) {
     .replace(/=+$/, "");
 }
 
+const state = base64url(crypto.getRandomValues(new Uint8Array(32)));
+sessionStorage.setItem("oidc_state", state);
+
 const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
 const challenge = base64url(
   await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
@@ -33,10 +36,18 @@ GET https://oidc.fikachu.com/authorize/
   &redirect_uri={encodeURIComponent(OIDC_REDIRECT_URI)}
   &response_type=code
   &scope=openid+profile+email+phone+offline_access
-  &state={random_state}
+  &state={state}
   &code_challenge={challenge}
   &code_challenge_method=S256
 ```
+
+### On return: verify `state` before exchanging the code
+
+The issuer redirects back to your `redirect_uri` with `?code=…&state=…` (or `?error=…`).
+
+1. If an `error` parameter is present, show it and stop — do not exchange anything.
+2. Compare the returned `state` **exactly** against the value you persisted before redirecting. On mismatch or missing state, abort the login (possible login CSRF) and start over.
+3. Only then exchange the code (next step). Delete the stored `state`/`pkce_verifier` after use.
 
 ## 4. Exchange code for tokens
 

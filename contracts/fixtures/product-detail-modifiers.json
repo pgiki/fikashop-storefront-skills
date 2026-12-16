@@ -15,7 +15,7 @@
   "stockrecords": [
     {
       "id": 101,
-      "price": "12000.00",
+      "price": 12000.0,
       "price_currency": "TZS",
       "modifier_groups": [
         {
@@ -27,7 +27,7 @@
             {
               "id": 18081,
               "title": "Extra cheese",
-              "price": "1500.00",
+              "price": 1500.0,
               "min_quantity": 0,
               "max_quantity": 2
             }

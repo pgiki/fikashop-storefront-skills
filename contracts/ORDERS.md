@@ -11,6 +11,7 @@ Authorization: Bearer {ACCESS_TOKEN}
 ```
 
 Paginated: `{ page, count, results: [{ id, number, status, total_incl_tax, … }] }`.
+Order history requires a signed-in shopper.
 
 ## Order detail
 
@@ -18,7 +19,8 @@ Paginated: `{ page, count, results: [{ id, number, status, total_incl_tax, … }
 GET /shop/api/orders/{id}/
 ```
 
-Use on payment screen and order confirmation. Includes `lines[]`, `payments[]`, `shipping_address`.
+Use on payment screen and order confirmation. Includes `lines[]`, `payments[]`, `shipping_address`. `{id}` accepts the numeric order **id or order number** — route with whichever value you stored at checkout.
+For a guest order, send the checkout response's `guest_access_token` as `X-Order-Token` (or use the placing cart session while it remains valid).
 
 Fixture: [order-detail.json](fixtures/order-detail.json)
 
@@ -40,6 +42,8 @@ Legacy `/orders/{id}/invoice/` redirects to `/receipt/`.
 
 Fixture: [order-receipt.json](fixtures/order-receipt.json)
 
+The same guest-order access rules apply to receipts. Do not expose `guest_access_token` in public URLs or logs.
+
 ## Order confirmation screen
 
 1. `GET /shop/api/orders/{order_id}/` on mount.
@@ -49,7 +53,40 @@ Fixture: [order-receipt.json](fixtures/order-receipt.json)
 
 ## Resume incomplete payment
 
-From order list/detail, if `payments[].status` is actionable ([status-map.json](status-map.json)), navigate to payment UI and call `POST /payments/process/{payments[].reference}/` again.
+From order list/detail, if `payments[].status` is actionable ([status-map.json](status-map.json)), show the payment UI and continue capture as needed. If a capture request times out, refresh the order before submitting capture again; payment capture does not promise idempotent retries.
+
+## Guest order handoff
+
+### Claim a guest order after sign-in
+
+Persist `guest_access_token` from the guest checkout response and send it as `X-Order-Token` when reading the order, payment state or receipt. After sign-in, call `GET /shop/api/start-session/` with the same `Session-Id`, then claim the order:
+
+```http
+POST /shop/api/orders/{id-or-number}/claim/
+Authorization: Bearer {ACCESS_TOKEN}
+X-Partner-Id: {PARTNER_ID}
+X-Order-Token: {GUEST_ACCESS_TOKEN}
+```
+
+Contract:
+
+- **No request body** — an empty POST. Do not post an order object.
+- `X-Order-Token` (the signed `guest_access_token`) is **required**; the placing `Session-Id` alone is not accepted here.
+- **200** returns the full order, now owned by the shopper; deferred guest provisioning (e.g. digital downloads) is replayed server-side.
+- **401** if not signed in. **403** `{"detail": "A valid order token is required to claim this order."}` for a missing/invalid token, or `{"detail": "This order belongs to another account."}` if a different user owns it. **404** for an unknown id/number.
+- **Idempotent:** claiming your own already-claimed order returns `200` unchanged — safe to retry.
+
+## Cancel your own order
+
+```http
+POST /shop/api/orders/{id-or-number}/cancel/
+Authorization: Bearer {ACCESS_TOKEN}
+X-Partner-Id: {PARTNER_ID}
+```
+
+- **No request body.** Bearer sign-in required; guest orders must be claimed first (above).
+- Only the owner can cancel: someone else's order returns **404**.
+- **200** returns the order with status cancelled. **409** `{"detail": "This order can no longer be cancelled."}` when the current status does not allow it (e.g. completed/shipped/already cancelled — so a second cancel returns 409). **404** for unknown ids.
 
 ## Status reference
 

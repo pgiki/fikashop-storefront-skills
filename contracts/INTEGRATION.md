@@ -19,19 +19,19 @@ flowchart LR
 
 | Variable | Example | Purpose |
 |----------|---------|---------|
-| `API_BASE` | `https://api.fikachu.com` | Shop + payments host |
+| `API_BASE` | `https://api.fikashop.app` | Reference shop + payments host; use the assigned host for a custom deployment |
 | `OIDC_ISS` | `https://oidc.fikachu.com` | IdP |
 | `OIDC_CLIENT_ID` | `your-client-id` | OAuth2 public client (PKCE) |
 | `OIDC_REDIRECT_URI` | `https://your-store.com/auth` | Must match IdP registration |
-| `PARTNER_ID` | `1` or `demo-kitchen` | `X-Partner-Id` on every shop call |
-| `CURRENCY` | `USD` (or `TZS`) | `X-Currency` display currency on every shop/invoice/domain-pricing call (recommended default) |
+| `PARTNER_ID` | supplied ID or store code | `X-Partner-Id` on partner-scoped shop calls |
+| `CURRENCY` | `USD` (or `TZS`) | Optional shopper display currency sent as `X-Currency` on shop calls |
 
 ### Session-Id
 
 Format: `SID:{ANON|AUTH}:{api_hostname}:{uuid}`
 
 - `api_hostname` = hostname from `API_BASE` without port.
-- Generate UUID v4 once per device/browser; **persist** in `localStorage` / `AsyncStorage`.
+- Generate UUID v4 once per device/browser; **persist** it in durable storage. On web, use your chosen browser storage or a server-side session/BFF; in a native app, use secure platform storage.
 - On login: **keep UUID**, change `ANON` → `AUTH`, call `GET /shop/api/start-session/`.
 - On logout: clear tokens; **new** anon session.
 
@@ -39,7 +39,7 @@ Fixture: [start-session.json](fixtures/start-session.json)
 
 ### HTTP client pattern
 
-Every shop request:
+For partner-scoped storefront requests:
 
 ```
 X-Partner-Id: {PARTNER_ID}
@@ -53,14 +53,13 @@ Optional `?partner={PARTNER_ID}` on basket, add-product, checkout, payment-metho
 
 ### Multi-currency display (recommended default)
 
-Always send `X-Currency` (shopper's currency, e.g. `USD`; omit for base `TZS` amounts). Responses add converted fields next to unchanged base fields. Naming mirrors base fields: every converted amount is `display_<base_field>` with one shared `display_currency` + `exchange_rate` per object:
+Optionally send `X-Currency` (shopper's currency, e.g. `USD`; omit it to use base-currency amounts). Responses add converted fields next to unchanged base fields. Naming mirrors base fields: converted amounts use `display_<base_field>` with one shared `display_currency` + `exchange_rate` per object:
 
 - Stockrecords: `display_price` (+ `display_currency`, `exchange_rate`).
 - Basket: `display_total_incl_tax`; basket/order lines: `display_price_incl_tax`.
 - Orders: `display_total_incl_tax` (locked quote frozen at checkout — later rate changes never rewrite receipts).
 - Gateway payments: `display_total`, `display_captured_amount`.
 - Invoices: `display_total`, `display_balance`.
-- Domain `search` / `suggestions` / `pricing`: `price: {display_amount, display_currency}` (+ `price_breakdown.exchange_rate`).
 
 Rules: render `display_*`; keep base `price`/`total` + `*_currency` for money logic (charged/settled amounts); never sum display lines into a total — use the converted total. Unknown/unrated codes return `400` with `supported_currencies` — retry without the header or offer the list. Example: [display-price.ts](../docs/examples/display-price.ts).
 
@@ -94,11 +93,11 @@ Authorization: Bearer {ACCESS_TOKEN}
 Session-Id: SID:AUTH:{hostname}:{uuid}
 ```
 
-Response: `{ "user": { … }, "basket_id": 17 }`. Returns `405` if not logged in.
+Response: `{ "user": { … }, "basket_id": 17, "baskets": [{ … }] }`. `basket_id` is the current basket; `baskets` lists the shopper's open partner baskets. Send a valid Bearer token. The route returns `401` if not logged in.
 
-### Login gate at checkout (reference app)
+### Guest or signed-in checkout
 
-Guest checkout is **per shop** (`storefront.allow_anonymous_checkout`). When true, mobile and landing POST `/checkout/` without OIDC, persist `guest_access_token`, and send `X-Order-Token` on order/payment-states refetch. Wallet and digital downloads still require login.
+Guest checkout is **per shop**: read `storefront.allow_anonymous_checkout` from `GET /shop/api/partners/{PARTNER_ID}/` at bootstrap (it is not on the categories/basket/checkout payloads) and cache it. When enabled, checkout may be submitted without OIDC; persist the returned `guest_access_token` and send it as `X-Order-Token` to retrieve the guest order, receipt or payment state. Wallet and digital downloads still require login.
 
 When the flag is false:
 
@@ -110,36 +109,29 @@ When the flag is false:
 
 ## 2. Catalog
 
-### Store homepage
+### Store homepage (two calls)
 
 ```http
-GET /shop/api/partners/{PARTNER_ID}/categories/
+GET /shop/api/partners/{PARTNER_ID}/           # profile + gating fields
+GET /shop/api/partners/{PARTNER_ID}/categories/ # menu categories only
 ```
 
-Returns partner profile + category tree (categories with stock for this partner).
-
-**UX fields:** `is_open`, `opening_hours`, `min_order_amount`, `allow_shipping`, `allow_store_pickup`, `allow_dine_in`.
-
-### Partner profile only
-
-```http
-GET /shop/api/partners/{PARTNER_ID}/
-```
+The categories endpoint returns a **paginated envelope of categories only** (`{ page, count, results: [...] }`, categories with stock for this partner) — no profile fields. **UX/gating fields** (`is_open`, `opening_hours`, `min_order_amount`, `allow_shipping`, `allow_store_pickup`, `allow_dine_in`, `storefront.allow_anonymous_checkout`) come from the partner detail call. Fixtures: [partner-detail.json](fixtures/partner-detail.json), [partner-categories.json](fixtures/partner-categories.json).
 
 ### Products
 
 ```http
-GET /shop/api/products/?page=1&size=15
+GET /shop/api/products/?partner={PARTNER_ID}&page=1&size=15
 GET /shop/api/products/{id_or_slug}/
 ```
 
-Pagination envelope: `{ page, count, total_pages, results: [...] }`. Default `size=15`, max `10000`.
+Many product lists return `{ page, count, total_pages, next, previous, results: [...] }`. Default `size=15`, maximum `10000` on shop list endpoints using the project pagination class. Follow `next` when present. Some endpoints return arrays or named objects instead of this envelope.
 
 Catalog list/detail: `Session-Id` recommended; Bearer optional for anonymous browse.
 
 ### Product groups (ranges) — optional
 
-Public curated shelves (Oscar ranges marked `is_public`). Requires partner scope.
+Public curated product collections marked `is_public`. Requires partner scope.
 
 ```http
 GET /shop/api/ranges/?partner={PARTNER_ID}
@@ -214,6 +206,8 @@ Content-Type: application/json
 
 **Client flow:** POST add-voucher → on `200`, `GET /basket/?partner=…` (optionally with payment/shipping method codes) → show `voucher_discounts[]` (`name`, `amount`) and discounted totals.
 
+Remove an applied promo code with `DELETE /shop/api/basket/vouchers/{code}/`. It returns the updated basket; removing an absent code is safe.
+
 Creating voucher codes is staff-only (`/shop/api/admin/vouchers/`) — [OUT-OF-SCOPE.md](OUT-OF-SCOPE.md).
 
 Example: [docs/examples/curl/add-voucher.sh](../docs/examples/curl/add-voucher.sh).
@@ -238,7 +232,7 @@ Country: **ISO-2** (`"TZ"`).
 ### Shipping methods quote
 
 ```http
-POST /shop/api/basket/shipping-methods/
+POST /shop/api/basket/shipping-methods/?partner={PARTNER_ID}
 ```
 
 Body: draft `shipping_address` with optional GeoJSON `location`:
@@ -258,7 +252,7 @@ Body: draft `shipping_address` with optional GeoJSON `location`:
 
 **Coordinates are `[longitude, latitude]`.** Call only when lat/lng exist.
 
-Response: array of shipping-method quotes — use `code` as `shipping_method_code` at checkout. Fixture: [shipping-methods-response.json](fixtures/shipping-methods-response.json).
+Response: array of shipping-method quotes — use `code` as `shipping_method_code` at checkout. A quote may carry `expires_at` (Unix epoch **seconds**, JSON number; `null` = does not expire) — re-quote after it passes instead of submitting a stale quote. Fixture: [shipping-methods-response.json](fixtures/shipping-methods-response.json).
 
 ### Fulfilment warehouse & overflow warnings
 
@@ -279,7 +273,7 @@ Rules:
 
 ### Checkout address shape
 
-Same as quote; include `first_name`, `last_name`, `notes`. Optional `user_address: {id}` when selecting saved address — inline `shipping_address` not required if the saved row is complete; send both to override fields at checkout (reference app pattern).
+Same as quote; include `first_name`, `last_name`, `notes`. Optional `user_address: <saved-address-id>` (a **bare integer**, not an object) when selecting a saved address — inline `shipping_address` is not required if the saved row is complete; send both when overriding saved fields at checkout.
 
 ### Saved address vs inline shipping
 
@@ -298,8 +292,8 @@ Fixture: [checkout-request-by-id.json](fixtures/checkout-request-by-id.json) (`u
 ### Load sequence (checkout screen)
 
 1. `GET /shop/api/checkout/payment-methods/available/?partner={PARTNER_ID}&country={ISO_CODE}` (`country` optional — filters to methods available in the shopper's country)
-2. `POST /shop/api/basket/shipping-methods/` with formatted address
-3. User selects shipping + payment → `GET /basket/?payment_method_code=…&shipping_method_code=…`
+2. `POST /shop/api/basket/shipping-methods/?partner={PARTNER_ID}` with formatted address
+3. User selects shipping + payment → `GET /basket/?partner={PARTNER_ID}&payment_method_code=…&shipping_method_code=…`
 4. `POST /shop/api/checkout/?partner={PARTNER_ID}`
 
 ### Request body
@@ -342,7 +336,7 @@ Fixture: [checkout-order-mpesa.json](fixtures/checkout-order-mpesa.json), [check
 
 ### Idempotency
 
-**No** `Idempotency-Key` on checkout. Disable submit while in flight; do not auto-retry without checking order list.
+Checkout supports `Idempotency-Key`; send a stable key for the current checkout and reuse it for a retry of the same request. Generate a new key only for a new checkout attempt. Disable the submit button while the request is in flight. A concurrent duplicate may return `425` with `Retry-After`; wait and retry with the same key.
 
 ### Error parsing (406)
 
@@ -396,11 +390,13 @@ POST /payments/process/{reference}/
 
 ### Polling
 
+After capture, the simplest polling option is `GET /shop/api/orders/{order_id}/`, which is also used by storefront clients. Retain the guest `X-Order-Token` when checking a guest order.
+
 ```http
 GET /shop/api/checkout/payment-states/{order_id}/
 ```
 
-Or `GET /shop/api/orders/{order_id}/`. Poll every 2–5s for up to 2–3 min on async gateways (STK).
+This endpoint returns a lighter payment-state payload. Poll every 2–5s for up to 2–3 minutes on asynchronous gateways (such as a phone prompt); then show a pending state and allow the shopper to return to the order later.
 
 ### Deferred payment (NOT storefront)
 
@@ -426,10 +422,13 @@ Per-screen header examples: [AUTH-SCREENS.md](AUTH-SCREENS.md).
 
 | Endpoint group | Session-Id | Bearer |
 |----------------|------------|--------|
-| Catalog, basket | **Required** | Optional |
+| Public catalog | Optional | Optional |
+| Basket and checkout | **Required** | Optional for public cart; checkout depends on guest policy |
 | `start-session` | AUTH | **Required** |
 | Saved addresses, orders | AUTH | **Required** |
-| `POST /checkout/` | **Required** | Optional* |
-| `POST /payments/process/` | Optional | Often sent |
+| `POST /checkout/` | **Required** | Optional when guest checkout is enabled |
+| Guest order / receipt / payment state | Placing session or `X-Order-Token` | Optional |
+| `POST /orders/{id}/claim/` | AUTH | **Required**, plus `X-Order-Token` |
+| `POST /payments/process/{token}/` | Optional | Not generally required; payment token is in the path |
 
-*Guest when `OSCAR_ALLOW_ANON_CHECKOUT` enabled.
+Payment capture is separate from checkout idempotency; do not assume capture retries are idempotent.

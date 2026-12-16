@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEFAULT_SOURCE="$ROOT/../fikashop-api/docs/storefront-integration.md"
 SOURCE="${FIKASHOP_API_DOC:-$DEFAULT_SOURCE}"
-DEST="$ROOT/docs/storefront-integration.md"
+DEST="${FIKASHOP_SKILL_DEST:-$ROOT/docs/storefront-integration.md}"
 
 if [[ ! -f "$SOURCE" ]]; then
   echo "Source not found: $SOURCE" >&2
@@ -16,7 +16,15 @@ if [[ ! -f "$SOURCE" ]]; then
   exit 1
 fi
 
-COMMIT="$(git -C "$(dirname "$SOURCE")/.." rev-parse HEAD 2>/dev/null || echo unknown)"
+API_ROOT="$(git -C "$(dirname "$SOURCE")/.." rev-parse --show-toplevel 2>/dev/null || true)"
+COMMIT="unknown"
+if [[ -n "$API_ROOT" ]]; then
+  COMMIT="$(git -C "$API_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+  SOURCE_REL="${SOURCE#"$API_ROOT"/}"
+  if [[ -n "$(git -C "$API_ROOT" status --porcelain -- "$SOURCE_REL" 2>/dev/null)" ]]; then
+    COMMIT="${COMMIT}+dirty"
+  fi
+fi
 cp "$SOURCE" "$DEST"
 
 python3 - "$DEST" "$COMMIT" << 'PY'

@@ -1,0 +1,60 @@
+{
+  "id": 9999,
+  "url": "https://api.fikashop.app/shop/api/partners/9999/",
+  "code": "demo-kitchen",
+  "name": "Demo Kitchen",
+  "email": "info@demo-kitchen.example",
+  "phone_number": "+255700000000",
+  "bio": "Charcoal grill kitchen",
+  "description": "Grilled & fried chicken, sides and seafood",
+  "logo": null,
+  "cover_photo": null,
+  "is_active": true,
+  "is_featured": false,
+  "is_open": true,
+  "min_order_amount": 5000.0,
+  "allow_shipping": true,
+  "allow_store_pickup": true,
+  "allow_dine_in": false,
+  "allow_flexible_delivery": true,
+  "opening_hours": [
+    {
+      "id": 15,
+      "weekday": 1,
+      "weekday_name": "Monday",
+      "is_open": true,
+      "start": "11:00:00",
+      "end": "23:30:59",
+      "partner": 9999
+    }
+  ],
+  "primary_address": {
+    "id": 2,
+    "first_name": "",
+    "last_name": "",
+    "phone_number": "",
+    "line1": "Bay Bistro",
+    "line2": "",
+    "state": "Dar es Salaam",
+    "postcode": "",
+    "country": "TZ",
+    "formatted_address": "Bay Bistro, Dar es Salaam, TZ",
+    "location": {
+      "type": "Point",
+      "coordinates": [
+        39.271232877673825,
+        -6.77731500547664
+      ]
+    },
+    "url": "https://api.fikashop.app/shop/api/admin/partner-addresses/2/",
+    "is_default": true
+  },
+  "storefront": {
+    "mode": "storefront",
+    "commerce_enabled": true,
+    "allow_anonymous_checkout": true,
+    "allow_empty_guest_email": true,
+    "anonymous_guest_email_placeholder": "guest@example.com",
+    "is_maintenance_mode": false
+  }
+}

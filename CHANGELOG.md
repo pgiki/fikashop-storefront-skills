@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Synced 2026-12-15
+
+- Synced the canonical integration guide to the current API source and corrected payment-state routing, guest-order token use, `start-session` response shape, fulfilment fields, currency discovery and checkout idempotency guidance.
+- Added the partner-scoped promo-code removal route to the API and storefront contract.
+- Added the OpenAPI storefront allowlist/snapshot, documentation drift checks and header contract checks.
+- Updated third-party onboarding, glossary, endpoint reference, checkout/payment examples and fixtures; removed operator-only basket runbook/ADR copies and unrelated hosting notification details.
+- Corrected the generated API OpenAPI auth/header documentation and Postman export; added `make openapi-check`.
+- Following an external-integrator review pass:
+  - Catalogue scoping clarified everywhere: `X-Partner-Id` alone does not filter `/products/` or `/ranges/` — `?partner={PARTNER_ID}` is required (guide, contracts, examples, curl).
+  - Store home corrected to two calls: partner detail (`is_open`, `min_order_amount`, opening hours, `storefront.allow_anonymous_checkout`) + categories-only menu endpoint; added `partner-detail.json` / `partner-categories.json` fixtures.
+  - Removed maintainer-only local-dev/demo-partner values (`127.0.0.1:8076`, `X-Partner-Id: 1`) from the pack and guide request examples.
+  - `start-session` without login unified to `401` (was documented as `405` in two places).
+  - OpenAPI fixes in the API: order `lines`/`payments`/`payment_sources` now typed from their serializers (were `object`/`Nested`), order `exchange_rate` serialized as a string like every other display serializer, nullable `image_url`/`guest_access_token`, removed stray `pk` path parameter on payment-states, and empty request bodies on order claim/cancel. Pinned subset regenerated.
+  - Full claim/cancel contracts added (guide §11.7/§11.8, ORDERS.md): no body, token rules, 403/404/409 semantics, idempotency.
+  - Cash/COD clarified: deferred cash creates no payment row — checkout returns `payments: []`, go straight to confirmation.
+  - Currencies: removed static list (and `GBP`); derive from `payment-methods/currencies/` / `supported_currencies` (now in the payment-methods fixture).
+  - Money wire types: fixtures and guide examples corrected to JSON numbers (`exchange_rate` remains a string; payment-state `amount` remains a coerced string); fixture tests assert these shapes.
+  - Voucher `406` body corrected to `non_field_errors` (+ fixture); `user_address` documented as a bare integer id.
+  - Link/anchor checker (`scripts/check-links.mjs`) added and wired into `check:links`/CI; fixed broken anchors and the dead changelog link.
+  - Curl examples: hostname extracted without port, `--fail-with-body` so error bodies are visible, optional Bearer on COD checkout, URL-encoded voucher codes, token-only polling without a session.
+  - Checkable go-live probes documented: CORS preflight, reCAPTCHA `406` shape/retry, guest-checkout flag source, session-realm `403` recovery, shipping quote `expires_at` (epoch seconds).
+- Second external-integrator review pass:
+  - OpenAPI `display_*` money fields retyped from `string` to `number` (generated getter annotation in `display_getter`); `payments[].status` now required in the schema; claim/cancel operations document `401`/`403`/`404`/`409` `{"detail": ...}` error bodies.
+  - Fixed a doubled `?partner=` in the shipping quote example, a trailing comma in the guide's cash example, `{pk}` placeholders in the digital-assets contract, and “both integers” wording for `{id-or-number}` (`number` is a string).
+  - `partner-detail.json` fixture de-collided to a fictional store id; shipping fixture expiry moved to 2100 so its test cannot time-bomb.
+  - OIDC PKCE example now persists and verifies `state` (and handles `error`) before code exchange; `add-voucher.sh` builds its JSON body with Python instead of shell interpolation.
+- Third review pass: removed the remaining “header alone is sufficient” catalogue claims and unscoped `/products/` examples from the guide (bootstrap/currency/checklist snippets now include `?partner=`), de-duplicated SKILL.md pitfalls, aligned §5 `?partner=` steps, replaced `{pk}` with `{id-or-slug}`/`{id-or-number}` in Appendix C, and made `add-to-cart.sh` build its JSON body safely for numeric/slug/UPC product ids.
+
+### Earlier unreleased entries
+
 ### Added
 
 - Public **product groups (ranges)** for storefront browse: `GET /shop/api/ranges/`, `GET /shop/api/ranges/{id}/`, and `GET /shop/api/products/?range=` — documented in [CATALOG.md](contracts/CATALOG.md#product-groups-ranges), [ENDPOINTS.md](contracts/ENDPOINTS.md), [INTEGRATION.md §2](contracts/INTEGRATION.md#2-catalog), synced [storefront-integration.md §4.4](docs/storefront-integration.md#44-product-groups-ranges), and [list-ranges.sh](docs/examples/curl/list-ranges.sh). Staff management remains `/shop/api/admin/ranges/` ([OUT-OF-SCOPE.md](contracts/OUT-OF-SCOPE.md)).

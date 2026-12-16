@@ -94,9 +94,9 @@ Use when `access_mode: subscription`. One-time digitals use order assets only.
 
 | Method | Path | Auth | Purpose |
 | ------ | ---- | ---- | ------- |
-| GET | `/shop/api/products/{pk}/digital-assets/` | Optional | Pre-purchase list + previews |
+| GET | `/shop/api/products/{id}/digital-assets/` | Optional | Pre-purchase list + previews |
 | GET | `/shop/api/digital-assets/preview/{token}/` | None | Stream preview |
-| GET | `/shop/api/orders/{pk}/assets/` | Bearer + view_order | Purchased files |
+| GET | `/shop/api/orders/{id-or-number}/assets/` | Bearer + view_order | Purchased files |
 | POST | `/shop/api/digital-assets/assets/{id}/download/` | Bearer | Refresh download URL |
 | GET | `/shop/api/digital-assets/download/{token}/` | Signed token | Download bytes |
 | GET | `/shop/api/digital-assets/library/` | Bearer | Subscription library |

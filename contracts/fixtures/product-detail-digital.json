@@ -7,7 +7,7 @@
   "stockrecords": [
     {
       "id": 201,
-      "price": "50000.00",
+      "price": 50000.0,
       "price_currency": "TZS",
       "num_in_stock": null,
       "partner": 1

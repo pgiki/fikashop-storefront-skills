@@ -6,17 +6,18 @@ Common storefront integration failures and fixes.
 
 | Symptom | Cause | Fix |
 | ------- | ----- | --- |
-| Basket always empty after add | Missing `Session-Id` header | Send `Session-Id` on **every** shop call; persist locally |
+| Basket always empty after add | Missing or changing `Session-Id` | Send the same `Session-Id` on cart and checkout calls; persist it |
 | Cart lost after login | New UUID generated on login | Keep same UUID; flip `ANON`→`AUTH`; call `GET /shop/api/start-session/` |
 | Add fails silently | Wrong `X-Partner-Id` | Match the partner that stocks the product |
-| Wrong store items | Multi-partner cart | Clear cart before switching `{PARTNER_ID}` |
+| Wrong store items | Wrong partner scope | Use the correct `X-Partner-Id`; each partner has a separate basket |
 
 ## Session / auth errors
 
 | Symptom | Cause | Fix |
 | ------- | ----- | --- |
 | `401 Invalid token` | Expired access token | Refresh via `{OIDC_ISS}/token/`; retry once |
-| `405 Not logged in` on start-session | No Bearer | Complete OIDC before `GET /shop/api/start-session/` |
+| `401 {"detail": "Not logged in"}` on start-session | No Bearer (or token not attached) | Complete OIDC, then call `GET /shop/api/start-session/` with `Authorization: Bearer …` |
+| `403 Can not accept cookie with realm X on realm Y` | Stored `Session-Id` was minted for a different API host (e.g. localhost during dev, then production) | Clear the stored `Session-Id` and mint a new one with the current `{API_BASE}` hostname **without port**; do not reuse sessions across hosts |
 | Realm mismatch / forced logout | Token from wrong issuer | Clear session; re-login against correct `OIDC_ISS` |
 
 ## Checkout `406` errors
@@ -39,9 +40,10 @@ Common causes: product unavailable, basket below `min_order_amount`, missing `sh
 
 1. Confirm you called `POST {API_BASE}/payments/process/{reference}/` (not under `shop/api`).
 2. Use `reference` from `order.payments[]`, not order id.
-3. Poll `GET /shop/api/checkout/payment-states/{order_id}/` every 2–5s for up to 2–3 minutes.
-4. Handle `status: redirect` — open `redirect_url` in browser.
-5. Check both HTTP status and JSON `status` field on capture errors.
+3. Poll `GET /shop/api/orders/{order_id}/` every 2–5s for up to 2–3 minutes. For a smaller response, use `GET /shop/api/checkout/payment-states/{order_id}/`.
+4. For a guest order, send the checkout response's `guest_access_token` as `X-Order-Token`.
+5. Handle `status: redirect` — validate it is an HTTPS URL before opening.
+6. Check both HTTP status and JSON `status` field on capture errors.
 
 Status reference: [contracts/status-map.json](../contracts/status-map.json).
 
@@ -63,8 +65,16 @@ See [contracts/DIGITAL-ASSETS.md](../contracts/DIGITAL-ASSETS.md).
 
 ## CORS (browser only)
 
-Confirm your production site origin is allowed on `{API_BASE}`. Contact your FikaChu operator before go-live.
+Probe the preflight first:
+
+```bash
+curl -i -X OPTIONS "${API_BASE}/shop/api/products/" \
+  -H 'Origin: https://your-shop.example' \
+  -H 'Access-Control-Request-Method: GET'
+```
+
+A correct deployment returns `Access-Control-Allow-Origin` echoing your origin. No such header (or a browser `CORS error` in the console) means your origin is not allowlisted — send the exact origin to whoever issued your `{PARTNER_ID}` and ask for it to be added. Server-to-server/mobile clients don't hit CORS.
 
 ## reCAPTCHA on checkout
 
-Some deployments require `recaptcha` in the checkout body. Confirm with your operator and `{API_BASE}/docs/`.
+Off unless the deployment enables it. Symptom: `POST /checkout/` returns `406` with a `recaptcha` key in the error body. Fix: mint a fresh reCAPTCHA v3 token (site key from your integration handover) and retry the **same** checkout — same `Idempotency-Key` — with `"recaptcha": "<token>"` at the top level. Tokens are single-use; never cache or reuse one.

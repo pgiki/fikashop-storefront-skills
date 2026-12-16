@@ -6,7 +6,7 @@ import { PARTNER_ID, shopApi } from './client-setup';
 
 type AddToCartInput = {
   sessionId: string;
-  productId: number;
+  productId: number | string;
   quantity?: number;
   options?: Array<{ option: string; value: string }>;
   modifierGroups?: Record<string, Array<{ id: number; quantity: number }>>;

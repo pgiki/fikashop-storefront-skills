@@ -3,6 +3,6 @@
   "number": "100000901",
   "status": "Pending",
   "currency": "TZS",
-  "total_incl_tax": "15500.00",
+  "total_incl_tax": 15500.0,
   "payments": []
 }

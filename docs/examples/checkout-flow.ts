@@ -2,7 +2,7 @@
  * Checkout screen load + place order.
  * GET payment-methods → POST shipping-methods → GET basket (recalc) → POST checkout
  */
-import { PARTNER_ID, shopApi, type TokenStore } from './client-setup';
+import { PARTNER_ID, shopApi, withPartnerQuery, type TokenStore } from './client-setup';
 
 type ShippingAddress = {
   country: string;
@@ -18,6 +18,7 @@ type ShippingAddress = {
 
 type CheckoutInput = {
   sessionId: string;
+  idempotencyKey: string;
   tokens?: TokenStore;
   basketId: number;
   shippingMethodCode: string;
@@ -27,6 +28,12 @@ type CheckoutInput = {
   paymentInputFields: Record<string, string>;
   userAddressId?: number;
 };
+
+function newIdempotencyKey(): string {
+  const key = globalThis.crypto?.randomUUID?.();
+  if (!key) throw new Error('Provide a UUID v4 generator for this environment.');
+  return key;
+}
 
 async function getPaymentMethods(
   sessionId: string,
@@ -44,8 +51,21 @@ async function getPaymentMethods(
   return res.json();
 }
 
+async function getPaymentCurrencies(sessionId: string, tokens?: TokenStore) {
+  const res = await shopApi(`/checkout/payment-methods/currencies/?partner=${PARTNER_ID}`, {
+    sessionId,
+    tokens,
+  });
+  if (!res.ok) throw new Error(`payment currencies failed: ${res.status}`);
+  return res.json() as Promise<{
+    partner: { id: number; code: string; name: string };
+    currencies: string[];
+    methods: Array<{ code: string; name: string; currencies: string[] }>;
+  }>;
+}
+
 async function quoteShipping(sessionId: string, address: ShippingAddress, tokens?: TokenStore) {
-  const res = await shopApi('/basket/shipping-methods/', {
+  const res = await shopApi(withPartnerQuery('/basket/shipping-methods/'), {
     method: 'POST',
     sessionId,
     tokens,
@@ -110,6 +130,7 @@ async function placeOrder(input: CheckoutInput) {
     method: 'POST',
     sessionId: input.sessionId,
     tokens: input.tokens,
+    headers: { 'Idempotency-Key': input.idempotencyKey },
     body: JSON.stringify(body),
   });
 
@@ -120,12 +141,15 @@ async function placeOrder(input: CheckoutInput) {
   return {
     order: data,
     needsPayment: payments.length > 0,
+    guestAccessToken: (data as { guest_access_token?: string }).guest_access_token,
   };
 }
 
 export {
   fetchBasketWithTotals,
+  getPaymentCurrencies,
   getPaymentMethods,
+  newIdempotencyKey,
   placeOrder,
   quoteShipping,
   parseCheckoutErrors,

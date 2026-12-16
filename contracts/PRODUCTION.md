@@ -4,13 +4,13 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 
 | Topic | Guidance |
 |-------|----------|
-| **CORS** | Confirm allowed origins with operator; browser storefronts need API to accept your site origin. |
+| **CORS** | Probe the preflight before building: `curl -i -X OPTIONS {API_BASE}/shop/api/products/ -H 'Origin: https://your-shop.example' -H 'Access-Control-Request-Method: GET'` must return `Access-Control-Allow-Origin` echoing your origin. If it does not, your origin is not allowlisted — send the exact origin to whoever issued your `{PARTNER_ID}`. Non-browser clients are unaffected. |
 | **Rate limits** | Shop catalog/basket/checkout: no default app throttling. Digital download refresh ~30/min per user. Use pagination. |
 | **Session-Id** | Required for cart. Persist locally; never rotate UUID on login. |
-| **Checkout retries** | No idempotency key — disable double-submit; verify order exists before retry. |
-| **Payment polling** | Prefer `GET …/checkout/payment-states/{id}/`; fallback `GET /orders/{id}/`. Poll 2–5s for async gateways. |
+| **Checkout retries** | Send a stable `Idempotency-Key`; reuse it for the same retry, and disable double-submit while the request is in flight. |
+| **Payment polling** | Prefer `GET /orders/{id}/` after capture; `GET …/checkout/payment-states/{id}/` returns a lighter response. Poll 2–5s for async gateways. |
 | **Webhooks** | `POST /payments/webhook/{variant}/` is server-side only. Storefronts poll order state. |
-| **reCAPTCHA** | Some deployments: `API_CHECKOUT_CAPTCHA` requires `recaptcha` in checkout body — confirm with operator. |
+| **reCAPTCHA** | Off by default. If enabled for a deployment, a captcha-less checkout fails `406` with a `recaptcha` error key; retry the same checkout (same `Idempotency-Key`) with a fresh v3 token as top-level `"recaptcha"` (site key is in your integration handover; tokens are single-use). |
 | **Cash / COD** | Storefront cannot call `complete-deferred-payment`. Show confirmation; digital goods unlock after staff collection. |
 | **Secrets** | No `client_secret` in SPA bundles; use PKCE public clients. |
 | **TLS** | Always `https://` for `{API_BASE}` and `{OIDC_ISS}`. |
@@ -36,7 +36,6 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 
 | Item | Value |
 |------|-------|
-| Production API | `https://api.fikachu.com` |
-| Demo partner | `X-Partner-Id: 1` (Demo Kitchen) |
-| Local API | `http://127.0.0.1:8076` |
-| OpenAPI | `{API_BASE}/docs/` |
+| Reference API | `https://api.fikashop.app` (custom deployments may differ; use your assigned host) |
+| Demo partner | **None.** This pack ships no demo store or credentials, and the reference host has no guaranteed demo partner — obtain `{PARTNER_ID}` (and OIDC details if needed) with your integration handover |
+| OpenAPI | Swagger UI `{API_BASE}/docs/`; spec `{API_BASE}/docs/schema/` / `{API_BASE}/docs/openapi.yaml` |

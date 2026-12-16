@@ -6,13 +6,15 @@ Full reference: [docs/storefront-integration.md §12](../docs/storefront-integra
 
 | HTTP | Typical cause | Client action |
 |------|---------------|---------------|
-| 401 | Invalid/missing Bearer | Refresh token; re-login |
-| 403 | Not order owner (also: VPS power on suspended/cancelled server, ClickPesa refund by non-owner) | Hide resource; check auth; for VPS power show billing/suspended copy |
-| 404 | Unknown id/slug (also: consumed/expired one-time credential) | Show not found; for credentials offer reset/reveal |
-| 405 | `start-session` without login | Complete OIDC first |
+| 401 | Missing/expired Bearer, or `start-session` without login | Refresh token; complete OIDC and sign in again if refresh fails |
+| 400 | Invalid or unsupported `X-Currency` | Use `supported_currencies` if present, or retry without `X-Currency` to use base currency |
+| 403 | Authenticated user is not allowed to access the resource | Do not expose the resource; confirm the signed-in account |
+| 403 (realm) | `{"detail":"Can not accept cookie with realm X on realm Y"}` — the stored `Session-Id` was minted for a different API host | Clear the stored `Session-Id`, mint a new one using the current `{API_BASE}` hostname **without port**, and retry |
+| 404 | Unknown resource or resource not visible to this shopper | Show not found; do not assume the ID is valid |
 | 406 | Basket/checkout/add validation | Parse body (below) |
-| 425 | Checkout already in progress (same Idempotency-Key) | Keep form values; show "order is being placed, do not resubmit"; next submit replays the placed order |
-| 429 | Rate limited (VPS retry/power/reset, domains cart/add) | Honor `Retry-After`; back off; disable the action while cooling down |
+| 409 | Basket has items from a different partner, or an order cannot be changed in its current state | Keep each partner's cart separate; show the API's `detail` |
+| 425 | Checkout is still being processed | Keep the same `Idempotency-Key`; wait for `Retry-After` and retry that request |
+| 429 | A deployment/provider applied a rate limit | Honor `Retry-After`; do not retry in a tight loop |
 
 ## Add to basket (`406`)
 
@@ -33,8 +35,10 @@ Field reason:
 `POST /shop/api/basket/add-voucher/` — partner-scoped; requires `Session-Id` + `X-Partner-Id`.
 
 ```json
-{ "vouchercode": ["Voucher code unknown"] }
+{ "non_field_errors": ["Voucher code unknown"] }
 ```
+
+Fixture: [voucher-unknown.json](fixtures/voucher-unknown.json). Match on `non_field_errors` (and `reason` below) — there is no `vouchercode` error key.
 
 ```json
 { "reason": "Your basket does not qualify for a voucher discount" }
@@ -54,7 +58,7 @@ On success (`200`), response is the **voucher** object — call `GET /basket/` f
 }
 ```
 
-**Parse order (reference app):**
+**Recommended parse order:**
 
 1. `errors.basket` — array of strings
 2. `errors.non_field_errors` — array of strings
@@ -63,27 +67,12 @@ On success (`200`), response is the **voucher** object — call `GET /basket/` f
 
 ## Checkout idempotency
 
-Send a stable `Idempotency-Key` per basket (reuse across retries; mint a
-new one only for a new basket). A double-submit replays the original `200`
-with the same order id — treat it as success and navigate to the order.
-`425` means the first submit is still processing: do not mint a new key.
-
-## One-time credentials (VPS / email hosting)
-
-`meta` on list/retrieve never contains secret material; it carries
-`has_pending_credential: true` while a one-time password awaits reveal.
-Gate "reveal" buttons on that flag and surface the backend `detail` on
-`404` (already consumed, expired, or not provisioned).
-
-## Hosting lifecycle statuses
-
-Email domains and VPS rows can be `cancelled` (terminal, read-only).
-Treat it like a terminal failure in polling loops; show a
-cancelled/read-only state, never a retry button.
+Send a stable `Idempotency-Key` for one checkout attempt (reuse it for that attempt's retries; mint a new one when the shopper begins a new checkout). A successful duplicate can replay the original response with the same order ID. `425` means the first submit is still processing: wait for `Retry-After`, then retry with the same key. Checkout errors are not necessarily cached, so after a correctable validation error, fix the payload before retrying.
 
 ## Payment capture
 
 May return **200** with `{ "status": "error", "detail": "…" }` or **400** with same shape. Always check `status` in JSON body, not only HTTP code.
+The payment process endpoint does not promise idempotent retries. If the network fails after capture, fetch the order/payment state before submitting capture again.
 
 ## Realm / session mismatch
 

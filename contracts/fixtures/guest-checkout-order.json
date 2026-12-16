@@ -1,0 +1,8 @@
+{
+  "id": 902,
+  "number": "F2Z4D0A9",
+  "status": "Pending",
+  "guest_access_token": "signed-guest-order-token-example",
+  "payments": [],
+  "lines": []
+}

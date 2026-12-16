@@ -1,0 +1,21 @@
+{
+  "partner": {
+    "id": 1,
+    "code": "demo-kitchen",
+    "name": "Demo Kitchen"
+  },
+  "currencies": [
+    "TZS",
+    "USD"
+  ],
+  "methods": [
+    {
+      "code": "mpesa",
+      "name": "M-Pesa",
+      "currencies": [
+        "TZS",
+        "USD"
+      ]
+    }
+  ]
+}
