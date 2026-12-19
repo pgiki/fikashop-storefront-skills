@@ -1,6 +1,6 @@
 # fikashop-storefront-skills
 
-Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout, payment capture, orders, and digital downloads.
+Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout (including optional FikaShop-hosted checkout), payment capture, orders, and digital downloads.
 
 **Single-partner scope:** use the store ID or code supplied for your integration. FikaChu provisions the store and provides the API host, partner identifier, and (if sign-in is needed) OIDC client details.
 
@@ -15,6 +15,7 @@ Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with *
 | [contracts/PAYMENT-FIELDS.md](contracts/PAYMENT-FIELDS.md) | Checkout/capture `input_fields` |
 | [contracts/DIGITAL-ASSETS.md](contracts/DIGITAL-ASSETS.md) | Digital downloads |
 | [contracts/ORDERS.md](contracts/ORDERS.md) | Order history, receipt, resume payment |
+| [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md) | Optional partner-server hosted checkout flow, capability endpoints, webhooks |
 | [contracts/AUTH-SCREENS.md](contracts/AUTH-SCREENS.md) | Headers per screen |
 | [contracts/GLOSSARY.md](contracts/GLOSSARY.md) | API terms in plain language |
 | [contracts/ENDPOINTS.md](contracts/ENDPOINTS.md) | Single-store customer endpoint quick reference |
@@ -64,6 +65,8 @@ The public API does not provide self-service storefront/partner onboarding. Ask 
 6. If sign-in is required, complete OIDC and call `GET /shop/api/start-session/` with the same UUID.
 7. Load available payment methods, then `POST /shop/api/checkout/` with a stable `Idempotency-Key`.
 8. If `order.payments.length > 0` → `POST /payments/process/{reference}/`; otherwise show confirmation. Keep `guest_access_token` for guest-order access.
+
+**Hosted checkout alternative:** create a session from your server with `POST /shop/api/checkout/sessions/` (`X-Partner-Checkout-Key` + the shopper's `Session-Id`), redirect the browser to `session.url`, then verify the session server-side (`payment_status: "paid"`) and/or handle signed `checkout.session.*` webhooks before fulfillment. See [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md).
 
 See [contracts/CHECKLIST.md](contracts/CHECKLIST.md) for the full QA list.
 

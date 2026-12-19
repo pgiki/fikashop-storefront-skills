@@ -1,0 +1,14 @@
+{
+  "success_url": "https://shop.example.com/order/complete?session={CHECKOUT_SESSION_ID}&order={ORDER_ID}&number={ORDER_NUMBER}",
+  "cancel_url": "https://shop.example.com/cart?session={CHECKOUT_SESSION_ID}",
+  "failure_url": "https://shop.example.com/checkout/problem?session={CHECKOUT_SESSION_ID}",
+  "client_reference_id": "cart-ref-17",
+  "metadata": {
+    "source": "storefront",
+    "campaign": "weekend"
+  },
+  "customer_email": "guest@example.com",
+  "customer_name": "Asha Mwangi",
+  "customer_phone": "+255712345678",
+  "expires_in": 3600
+}

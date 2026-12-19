@@ -12,5 +12,17 @@
     "redirect": ["redirect"],
     "success": ["success"],
     "error": ["error", "declined"]
+  },
+  "hosted_session": {
+    "status": ["open", "payment_failed", "complete", "cancelled", "expired"],
+    "payment_status": ["unpaid", "processing", "failed", "paid"],
+    "redirect_status": ["success", "cancelled", "expired", "failure"],
+    "events": [
+      "checkout.session.created",
+      "checkout.session.completed",
+      "checkout.session.async_payment_succeeded",
+      "checkout.session.async_payment_failed",
+      "checkout.session.expired"
+    ]
   }
 }

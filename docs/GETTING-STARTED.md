@@ -81,6 +81,7 @@ Or run the [curl examples](examples/curl/README.md) — start with [smoke-test.s
 | ---- | --- |
 | Full journey | [storefront-integration.md](storefront-integration.md) |
 | Agent fast path | [contracts/INTEGRATION.md](../contracts/INTEGRATION.md) |
+| Optional hosted checkout | [contracts/HOSTED-CHECKOUT.md](../contracts/HOSTED-CHECKOUT.md) |
 | QA checklist | [contracts/CHECKLIST.md](../contracts/CHECKLIST.md) |
 | Reference client map | [reference-client-map.md](reference-client-map.md) |
 

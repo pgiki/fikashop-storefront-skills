@@ -38,6 +38,12 @@ const FIXTURE_KEYS: Record<string, string[]> = {
   'partner-detail.json': ['id', 'code', 'is_open', 'min_order_amount', 'storefront'],
   'partner-categories.json': ['page', 'count', 'results'],
   'voucher-unknown.json': ['non_field_errors'],
+  'hosted-session-create-request.json': ['success_url', 'cancel_url'],
+  'hosted-session.json': ['id', 'object', 'status', 'payment_status', 'url', 'basket_id'],
+  'hosted-session-resolve.json': ['id', 'basket', 'partner', 'success_url'],
+  'hosted-checkout-submit-request.json': ['basket', 'shipping_method_code', 'shipping_address', 'payment'],
+  'hosted-payment-status.json': ['id', 'payment_status', 'order', 'order_status', 'payment_method_states'],
+  'hosted-webhook-async-payment-succeeded.json': ['id', 'type', 'data'],
 };
 
 describe('status-map.json', () => {
@@ -154,5 +160,56 @@ describe('storefront fixtures', () => {
     expect(data).not.toHaveProperty('is_open');
     expect(data).not.toHaveProperty('min_order_amount');
     expect(data).not.toHaveProperty('storefront');
+  });
+
+  it('hosted session url carries the capability in the query string', () => {
+    const data = loadJson('hosted-session.json') as {
+      url: string;
+      amount_total: unknown;
+      payment_status: string;
+      order_id: unknown;
+    };
+    expect(data.url).toContain('/checkout/hosted?token=fcs_');
+    expect(data.url).not.toContain('#token=');
+    expect(typeof data.amount_total).toBe('string');
+    expect(data.payment_status).toBe('unpaid');
+    expect(data.order_id).toBeNull();
+  });
+
+  it('hosted resolve response omits partner metadata and hosted url', () => {
+    const data = loadJson('hosted-session-resolve.json') as Record<string, unknown>;
+    expect(data).not.toHaveProperty('client_reference_id');
+    expect(data).not.toHaveProperty('metadata');
+    expect(data).not.toHaveProperty('url');
+    expect(data).toHaveProperty('basket');
+    expect(data).toHaveProperty('partner');
+  });
+
+  it('hosted payment status exposes only minimal payment snapshot fields', () => {
+    const data = loadJson('hosted-payment-status.json') as {
+      payment_status: string;
+      order: { payments: Array<Record<string, unknown>> };
+    };
+    expect(data.payment_status).toBe('processing');
+    const payment = data.order.payments[0];
+    expect(Object.keys(payment).sort()).toEqual(
+      ['extra_data', 'payment_method', 'reference', 'status', 'variant'],
+    );
+    for (const forbidden of ['url', 'client_reference_id', 'metadata']) {
+      expect(data).not.toHaveProperty(forbidden);
+    }
+  });
+
+  it('hosted webhook fixture has no browser capability or partner secret', () => {
+    const raw = JSON.stringify(loadJson('hosted-webhook-async-payment-succeeded.json'));
+    const object = (loadJson('hosted-webhook-async-payment-succeeded.json') as {
+      data: { object: Record<string, unknown> };
+    }).data.object;
+    expect(raw).not.toContain('sk_fika_');
+    expect(raw).not.toContain('?token=');
+    expect(raw).not.toContain('/checkout/hosted');
+    for (const forbidden of ['url', 'success_url', 'cancel_url', 'failure_url']) {
+      expect(object).not.toHaveProperty(forbidden);
+    }
   });
 });

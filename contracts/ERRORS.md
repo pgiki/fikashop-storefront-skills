@@ -74,6 +74,18 @@ Send a stable `Idempotency-Key` for one checkout attempt (reuse it for that atte
 May return **200** with `{ "status": "error", "detail": "…" }` or **400** with same shape. Always check `status` in JSON body, not only HTTP code.
 The payment process endpoint does not promise idempotent retries. If the network fails after capture, fetch the order/payment state before submitting capture again.
 
+## Hosted checkout errors
+
+| HTTP | Cause | Action |
+|------|-------|--------|
+| `400` | Invalid session create payload: return URL origin/fragment/placeholders, `expires_in` outside 900–86400, metadata/customer validation | Fix payload; do not retry unchanged |
+| `401` | Missing/invalid `X-Partner-Checkout-Key` or expired/tampered/revoked `X-Hosted-Checkout-Token` | Check server key; restart checkout if capability expired |
+| `404` | Hosted session unknown or owned by another partner | Treat as not found; do not fulfill |
+| `409` | Partner/basket mismatch, conflicting submit basket, inactive/expired idempotent session, or idempotency reuse with different inputs | Rebuild basket/session or use a new `Idempotency-Key`; show API `detail` |
+| `503` | Hosted checkout not configured (`HOSTED_CHECKOUT_BASE_URL` missing/invalid) | API operator must configure hosted storefront base URL |
+
+See [HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md#8-error-reference).
+
 ## Realm / session mismatch
 
 If `start-session` or basket returns realm mismatch: clear session, force re-login (mobile logs out automatically).

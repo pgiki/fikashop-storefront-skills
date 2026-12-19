@@ -12,6 +12,7 @@ This is a framework-neutral implementation map for a branded single-store storef
 | Address and delivery | `POST /shop/api/basket/shipping-methods/`; optional `GET/POST /shop/api/user-addresses/` | Saved addresses need Bearer auth; coordinates use `[longitude, latitude]` |
 | Checkout | `GET /shop/api/checkout/payment-methods/available/`; optional `/currencies/`; `POST /shop/api/checkout/` | Require a stable idempotency key and keep it for retries of that attempt |
 | Payment | `GET /shop/api/orders/{id}/`; `POST /payments/process/{payment_reference}/` | Redirect responses must be HTTPS; do not assume capture retries are idempotent |
+| Hosted checkout (optional) | Partner server `POST /shop/api/checkout/sessions/` → browser redirect to `session.url` → capability endpoints on hosted page → verify `GET /shop/api/checkout/sessions/{id}/` | Keep `X-Partner-Checkout-Key` server-side; capability is `?token=` in the query string, sent as `X-Hosted-Checkout-Token`; verify paid + signed `checkout.session.*` webhooks before fulfillment |
 | Confirmation / history | `GET /shop/api/orders/{id}/`, `/orders/`, `/orders/{id}/receipt/` | Guest orders use `X-Order-Token` or the placing session where allowed |
 | Guest order handoff | OIDC login → `GET /shop/api/start-session/` → `POST /shop/api/orders/{id}/claim/` | Retain and send the guest `guest_access_token` as `X-Order-Token` |
 | Digital files | Product digital-assets listing → order assets → signed download URL | Downloads depend on the order/account's entitlement and payment state |
@@ -37,7 +38,7 @@ See [client-setup.ts](examples/client-setup.ts) for a small fetch wrapper. It us
 - Send the same `Idempotency-Key` when retrying the same checkout; wait for `Retry-After` on `425`.
 - If `order.payments` is empty, show confirmation. Otherwise capture the payment and follow its returned status.
 
-See [checkout-flow.ts](examples/checkout-flow.ts), [guest-checkout.ts](examples/guest-checkout.ts) and [payment-capture.ts](examples/payment-capture.ts).
+See [checkout-flow.ts](examples/checkout-flow.ts), [guest-checkout.ts](examples/guest-checkout.ts) and [payment-capture.ts](examples/payment-capture.ts). For optional FikaShop-hosted checkout see [HOSTED-CHECKOUT.md](../contracts/HOSTED-CHECKOUT.md) and [hosted-checkout.ts](examples/hosted-checkout.ts).
 
 ### Guest order security
 

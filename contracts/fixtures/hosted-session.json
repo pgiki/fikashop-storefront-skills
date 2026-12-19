@@ -1,0 +1,26 @@
+{
+  "id": "fcs_live_9f86d081a1b2c3d4e5f6",
+  "object": "checkout.session",
+  "status": "open",
+  "payment_status": "unpaid",
+  "amount_total": "13500.00",
+  "currency": "TZS",
+  "client_reference_id": "cart-ref-17",
+  "metadata": {
+    "source": "storefront",
+    "campaign": "weekend"
+  },
+  "customer_email": "guest@example.com",
+  "customer_name": "Asha Mwangi",
+  "customer_phone": "+255712345678",
+  "basket_id": 17,
+  "order_id": null,
+  "order_number": null,
+  "retryable": true,
+  "success_url": "https://shop.example.com/order/complete?session={CHECKOUT_SESSION_ID}&order={ORDER_ID}&number={ORDER_NUMBER}",
+  "cancel_url": "https://shop.example.com/cart?session={CHECKOUT_SESSION_ID}",
+  "failure_url": "https://shop.example.com/checkout/problem?session={CHECKOUT_SESSION_ID}",
+  "expires_at": "2026-12-17T14:00:00Z",
+  "created_at": "2026-12-17T13:00:00Z",
+  "url": "https://fikashop.app/checkout/hosted?token=fcs_live_example-signed-capability"
+}

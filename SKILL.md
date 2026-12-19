@@ -3,8 +3,10 @@ name: fikashop-storefront-skills
 description: >-
   Integrate fikashop-api for custom storefronts (web or mobile): catalog, product
   collections, a persistent cart session, promo codes, shipping, guest or signed-in
-  checkout, payment capture, orders, receipts, and digital downloads. Use when
-  building a single-partner Fikashop storefront or integrating with its shop API.
+  checkout, payment capture, orders, receipts, and digital downloads. Also covers
+  optional partner-server hosted checkout (X-Partner-Checkout-Key sessions,
+  hosted-page capability flow, verification and webhooks). Use when building a
+  single-partner Fikashop storefront or integrating with its shop API.
 ---
 
 # Fikashop storefront integration
@@ -37,8 +39,10 @@ The API host may differ for a custom deployment. Use the host and partner detail
 | `Session-Id` | Required for cart, checkout and `start-session`. Persist the UUID; keep it when signing in. |
 | `Authorization: Bearer` | Required for protected account/order actions. Guest checkout may not need it. Token comes from the OIDC issuer, not this API. |
 | `X-Currency` | Optional display currency (e.g. `USD`). Use `display_*` for display; base amounts remain the chargeable values. |
-| `Idempotency-Key` | Recommended on checkout. Reuse for retries of the same checkout; use a new key for a new attempt. |
+| `Idempotency-Key` | Recommended on checkout; **required** on hosted-checkout session creation. Reuse for retries of the same checkout; use a new key for a new attempt. |
 | `X-Order-Token` | Guest-order capability returned as `guest_access_token`; retain and send for guest order/receipt/payment-state requests. |
+| `X-Partner-Checkout-Key` | **Optional hosted checkout only — partner server side.** `sk_fika_{test\|live}_…` credential; never put in a browser/mobile bundle. Also send `Session-Id`, `X-Partner-Id`, `Idempotency-Key`, and the platform `Authorization: Api-Key …` when that middleware is enabled. |
+| `X-Hosted-Checkout-Token` | **Optional hosted checkout page only.** Signed, expiring session capability from `session.url` (`?token=…`). Never log it or send it to `/payments/process/`. |
 | `Content-Type` / `Accept` | `application/json` on JSON bodies |
 
 The `Session-Id` format is `SID:ANON:{api_hostname}:{uuid}` or `SID:AUTH:{api_hostname}:{uuid}`. Keep the same UUID across login. See [AUTH-SCREENS.md](contracts/AUTH-SCREENS.md) for route-specific headers.
@@ -79,6 +83,8 @@ sequenceDiagram
   App->>Shop: GET orders/id-or-number/receipt
 ```
 
+**Hosted checkout alternative:** instead of rendering checkout yourself, the partner server can create a hosted session (`POST /shop/api/checkout/sessions/` with `X-Partner-Checkout-Key`) around the same basket, redirect the shopper to the returned `session.url` (`?token=…`), and verify the session server-side before fulfillment. Full flow: [HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md).
+
 | Phase | Key endpoints | Skill detail |
 |-------|---------------|--------------|
 | Bootstrap | Persist `Session-Id`; optional `GET /auth/api/user/` | [INTEGRATION.md §1](contracts/INTEGRATION.md#1-bootstrap) |
@@ -90,6 +96,7 @@ sequenceDiagram
 | Address | Local geocode; `POST /basket/shipping-methods/` | [INTEGRATION.md §4](contracts/INTEGRATION.md#4-shipping) |
 | Login | OIDC PKCE → `GET /shop/api/start-session/`; claim guest order if needed | [INTEGRATION.md §1](contracts/INTEGRATION.md#1-bootstrap) |
 | Checkout | `GET …/payment-methods/available/`, optional currency discovery, `POST /checkout/` | [INTEGRATION.md §5](contracts/INTEGRATION.md#5-checkout) |
+| Hosted checkout (optional) | Partner server `POST /checkout/sessions/` → redirect `session.url` → hosted capability endpoints → verify `GET /checkout/sessions/{id}/` | [HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md) |
 | Pay | `GET /orders/{id-or-number}/`, `POST /payments/process/{reference}/` | [INTEGRATION.md §6](contracts/INTEGRATION.md#6-payment-capture) |
 | Done | `GET /orders/{id-or-number}/`, `GET …/receipt/` | [ORDERS.md](contracts/ORDERS.md) |
 | Digital | `GET …/digital-assets/`, `GET …/orders/{id-or-number}/assets/` | [DIGITAL-ASSETS.md](contracts/DIGITAL-ASSETS.md) |
@@ -110,6 +117,7 @@ sequenceDiagram
 | Promo / voucher | [INTEGRATION.md](contracts/INTEGRATION.md#voucher-promo-code) | [add-voucher.sh](docs/examples/curl/add-voucher.sh) |
 | Payment fields | [PAYMENT-FIELDS.md](contracts/PAYMENT-FIELDS.md) | [payment-methods-available.json](contracts/fixtures/payment-methods-available.json) |
 | Checkout | [INTEGRATION.md §5](contracts/INTEGRATION.md#5-checkout) | [checkout-flow.ts](docs/examples/checkout-flow.ts), [guest-checkout.ts](docs/examples/guest-checkout.ts), [wallet-checkout.ts](docs/examples/wallet-checkout.ts), [checkout-request-by-id.json](contracts/fixtures/checkout-request-by-id.json) |
+| Hosted checkout (optional) | [HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md) | [hosted-checkout.ts](docs/examples/hosted-checkout.ts), [hosted-session.json](contracts/fixtures/hosted-session.json), [hosted-session-resolve.json](contracts/fixtures/hosted-session-resolve.json), [hosted-checkout-create.sh](docs/examples/curl/hosted-checkout-create.sh) |
 | Orders / receipt | [ORDERS.md](contracts/ORDERS.md) | [order-detail.json](contracts/fixtures/order-detail.json), [order-receipt.json](contracts/fixtures/order-receipt.json) |
 | Capture | [INTEGRATION.md §6](contracts/INTEGRATION.md#6-payment-capture) | [payment-capture.ts](docs/examples/payment-capture.ts) |
 | Digital downloads | [DIGITAL-ASSETS.md](contracts/DIGITAL-ASSETS.md) | [digital-assets.ts](docs/examples/digital-assets.ts), [product-detail-digital.json](contracts/fixtures/product-detail-digital.json) |
@@ -141,6 +149,10 @@ Status sets: [contracts/status-map.json](contracts/status-map.json).
 - **Catalogue scoping:** `X-Partner-Id` alone does **not** filter `/products/` or `/ranges/` — always append `?partner={PARTNER_ID}` there (and on shipping/payment-method/checkout calls).
 - **Money wire types:** amounts are JSON **numbers**; `exchange_rate` is always a **string**. Coerce with `Number(...)` before formatting.
 - `{id-or-number}` order paths accept the numeric order `id` **or** the order `number` — use the value you stored at checkout consistently.
+- **Hosted checkout:** keep `X-Partner-Checkout-Key` on the server only; create the session with the shopper's existing `Session-Id` (no `basket_id`) and a unique `Idempotency-Key`.
+- **Hosted link capability:** `session.url` carries `?token=…` in the **query string** (copyable/shareable, not a fragment). Never log it, put it in analytics, or send it to `/payments/process/`.
+- **Hosted fulfillment:** the success redirect is not proof of payment — retrieve the session and fulfill only when `payment_status === "paid"`, and verify signed `checkout.session.*` webhooks.
+- Return URLs (`success_url`, `cancel_url`, `failure_url`) must be HTTPS URLs on origins allowlisted on the partner credential; only `{CHECKOUT_SESSION_ID}`, `{ORDER_ID}`, `{ORDER_NUMBER}` placeholders are supported.
 
 ## Hosts and tools
 
@@ -148,4 +160,4 @@ This pack intentionally contains **no demo credentials, demo partner, or local-d
 
 ## Out of scope
 
-[OUT-OF-SCOPE.md](contracts/OUT-OF-SCOPE.md). Subscription and wallet management use separate APIs and are outside this storefront skill.
+[OUT-OF-SCOPE.md](contracts/OUT-OF-SCOPE.md). Subscription and wallet management use separate APIs and are outside this storefront skill. Optional partner-server hosted checkout is in scope via [HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md).

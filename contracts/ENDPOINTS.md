@@ -57,6 +57,26 @@ The paths below are relative to `{API_BASE}`. Shop endpoints begin with `/shop/a
 |--------|------|--------|---------|
 | POST | `/payments/process/{token}/` | Usually not required | Begin/continue payment capture; inspect the JSON `status` |
 
+### Hosted checkout (optional partner-server flow)
+
+Partner-server routes authenticate with `X-Partner-Checkout-Key` (plus the platform `Authorization: Api-Key` where that middleware is enabled). Hosted-page routes authenticate with `X-Hosted-Checkout-Token`. See [HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md).
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| POST | `/shop/api/checkout/sessions/` | Partner checkout key + `Session-Id` + `Idempotency-Key` | Create/replay a hosted checkout session for the session's open partner basket |
+| GET | `/shop/api/checkout/sessions/{session_id}/` | Partner checkout key | Retrieve session for server-side verification |
+| POST | `/shop/api/checkout/sessions/{session_id}/expire/` | Partner checkout key | Expire/revoke a session |
+| GET | `/shop/api/checkout/sessions/resolve/` | Hosted capability header | Resolve session, read-only basket, partner config |
+| GET | `/shop/api/checkout/sessions/basket/` | Hosted capability header | Refresh session basket |
+| GET | `/shop/api/checkout/sessions/shipping-methods/` | Hosted capability header | List shipping methods |
+| POST | `/shop/api/checkout/sessions/shipping-methods/` | Hosted capability header | Quote shipping with an address |
+| GET | `/shop/api/checkout/sessions/payment-methods/` | Hosted capability header | Available payment methods |
+| POST | `/shop/api/checkout/sessions/submit/` | Hosted capability header + `Idempotency-Key` | Submit through the checkout pipeline |
+| GET | `/shop/api/checkout/sessions/payment-status/` | Hosted capability header | Poll session/order/payment state |
+| POST | `/shop/api/checkout/sessions/expire/` | Hosted capability header | Revoke this capability/session |
+
+Hosted checkout webhooks (partner server): `checkout.session.created`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
+
 ### OIDC issuer (separate host)
 
 Use the issuer supplied for your integration. The FikaChu reference issuer is `https://oidc.fikachu.com`.

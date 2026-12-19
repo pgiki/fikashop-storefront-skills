@@ -13,8 +13,8 @@ This skill covers the **customer shopping journey** for one store: catalog, cart
 | Wallet top-up and subscription management | Separate APIs and payment flows; not part of standard shop checkout. |
 | Service-specific products | Domains, email/VPS provisioning, appointments and standalone invoices have separate setup and lifecycle APIs. This skill only covers the standard product purchase flow. |
 | Deferred cash completion | Staff-only operation; storefronts show the order confirmation and later refresh order status. |
-| Payment provider webhooks | Server-to-server callbacks. Storefronts read order/payment status from the API; do not implement a public webhook receiver in the client. |
+| Payment provider webhooks | Server-to-server provider callbacks. Client storefronts read order/payment status from the API; do not implement a public webhook receiver in the browser/mobile client. Partner-server `checkout.session.*` webhook handlers for hosted checkout are a server-side exception — see [HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md). |
 
 ## In scope
 
-Catalog → cart (incl. promo codes) → shipping → checkout → payment capture → orders → digital downloads.
+Catalog → cart (incl. promo codes) → shipping → checkout (direct or optional FikaShop-hosted checkout) → payment capture → orders → digital downloads. Hosted checkout's partner-server session creation, verification, and signed `checkout.session.*` webhooks are in scope for storefront backends.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added — hosted checkout
+
+- Added [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md): optional partner-server hosted checkout flow — basket preparation with the shopper's `Session-Id`, `POST /shop/api/checkout/sessions/` with `X-Partner-Checkout-Key`, redirect to `session.url` (`?token=…`), capability-scoped hosted-page endpoints (`X-Hosted-Checkout-Token`), return URL placeholder/appended-param outcomes, server-side verification (`payment_status: "paid"`), expiry, and signed `checkout.session.*` webhooks.
+- Added hosted fixtures (`hosted-session-create-request`, `hosted-session`, `hosted-session-resolve`, `hosted-checkout-submit-request`, `hosted-payment-status`, `hosted-webhook-async-payment-succeeded`), [docs/examples/hosted-checkout.ts](docs/examples/hosted-checkout.ts), and curl scripts `hosted-checkout-create.sh` / `hosted-checkout-verify.sh`.
+- Updated SKILL.md, README, INTEGRATION.md (§6b), ENDPOINTS.md, AUTH-SCREENS.md, ERRORS.md, PRODUCTION.md, CHECKLIST.md, GLOSSARY.md, OUT-OF-SCOPE.md, reference-client-map.md, status-map.json, and fixture tests for hosted checkout.
+- Hosted capability links use the `?token=` query parameter (not a URL fragment) and are copyable/shareable secrets; hosted browser responses omit `url`, `client_reference_id`, and `metadata`.
+
 ### Synced 2026-12-15
 
 - Synced the canonical integration guide to the current API source and corrected payment-state routing, guest-order token use, `start-session` response shape, fulfilment fields, currency discovery and checkout idempotency guidance.

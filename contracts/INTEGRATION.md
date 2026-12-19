@@ -2,7 +2,7 @@
 
 Agent fast path distilled from [docs/storefront-integration.md](../docs/storefront-integration.md). Use with fixtures in [fixtures/](fixtures/).
 
-**Also see:** [CATALOG.md](CATALOG.md) · [PAYMENT-FIELDS.md](PAYMENT-FIELDS.md) · [DIGITAL-ASSETS.md](DIGITAL-ASSETS.md) · [ORDERS.md](ORDERS.md) · [AUTH-SCREENS.md](AUTH-SCREENS.md) · [CHECKLIST.md](CHECKLIST.md)
+**Also see:** [CATALOG.md](CATALOG.md) · [PAYMENT-FIELDS.md](PAYMENT-FIELDS.md) · [HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md) · [DIGITAL-ASSETS.md](DIGITAL-ASSETS.md) · [ORDERS.md](ORDERS.md) · [AUTH-SCREENS.md](AUTH-SCREENS.md) · [CHECKLIST.md](CHECKLIST.md)
 
 ```mermaid
 flowchart LR
@@ -401,6 +401,43 @@ This endpoint returns a lighter payment-state payload. Poll every 2–5s for up 
 ### Deferred payment (NOT storefront)
 
 `POST /shop/api/checkout/complete-deferred-payment/` requires server-signed order token not exposed in checkout JSON. **Do not implement in storefront clients.**
+
+---
+
+## 6b. Hosted checkout (optional partner-server flow)
+
+If the partner wants FikaShop to host the checkout page, keep the same basket but create a partner-scoped session from your **server** instead of calling `POST /shop/api/checkout/` directly:
+
+```http
+POST {API_BASE}/shop/api/checkout/sessions/
+Authorization: Api-Key {PLATFORM_API_KEY}   # only if ApiGatewayMiddleWare is enabled
+X-Partner-Checkout-Key: sk_fika_live_<issued-secret>
+X-Partner-Id: {PARTNER_ID}
+Session-Id: {SESSION_ID}
+Idempotency-Key: {UNIQUE_KEY}
+Content-Type: application/json
+
+{
+  "success_url": "https://your-store.example/order/complete?session={CHECKOUT_SESSION_ID}&order={ORDER_ID}&number={ORDER_NUMBER}",
+  "cancel_url": "https://your-store.example/cart?session={CHECKOUT_SESSION_ID}",
+  "failure_url": "https://your-store.example/checkout/problem?session={CHECKOUT_SESSION_ID}",
+  "client_reference_id": "cart-ref-17",
+  "metadata": { "source": "storefront" },
+  "customer_email": "guest@example.com",
+  "customer_name": "Asha Mwangi",
+  "customer_phone": "+255712345678",
+  "expires_in": 3600
+}
+```
+
+Key rules:
+
+- Return URLs must be HTTPS on exact origins allowlisted on the partner credential; supported placeholders are `{CHECKOUT_SESSION_ID}`, `{ORDER_ID}`, `{ORDER_NUMBER}`. `expires_in` is 900–86400 seconds (default 3600).
+- Redirect the browser to the returned `url` (`https://fikashop.app/checkout/hosted?token=…`). The capability is a copyable/shareable query parameter, not a fragment — treat it as a secret and never log it or send it to `/payments/process/`.
+- The hosted page talks to capability routes (`resolve`, `basket`, `shipping-methods`, `payment-methods`, `submit`, `payment-status`, `expire`) using `X-Hosted-Checkout-Token`.
+- The `success_url` redirect is not proof of payment. Retrieve `GET /shop/api/checkout/sessions/{session_id}/` with `X-Partner-Checkout-Key` and fulfill only when `payment_status: "paid"`; also verify signed `checkout.session.created|completed|async_payment_succeeded|async_payment_failed|expired` webhooks.
+
+Full payloads, status/outcome tables, security notes, and error codes: [HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md). Example: [hosted-checkout.ts](../docs/examples/hosted-checkout.ts). Fixtures: [hosted-session.json](fixtures/hosted-session.json), [hosted-session-resolve.json](fixtures/hosted-session-resolve.json), [hosted-payment-status.json](fixtures/hosted-payment-status.json).
 
 ---
 

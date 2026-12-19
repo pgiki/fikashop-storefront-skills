@@ -13,6 +13,8 @@ Shell scripts for non-TypeScript integrators. Set `API_BASE` and the `PARTNER_ID
 | [checkout-cod.sh](checkout-cod.sh) | Place a cash/COD order from an existing basket |
 | [capture-payment.sh](capture-payment.sh) | Post-checkout capture (`REFERENCE`; Bearer optional) |
 | [poll-payment-states.sh](poll-payment-states.sh) | Lightweight payment poll (`ORDER_ID`, checkout `SESSION_ID`, guest token or Bearer) |
+| [hosted-checkout-create.sh](hosted-checkout-create.sh) | Optional hosted checkout — partner server creates a session (`PARTNER_CHECKOUT_KEY`, `SESSION_ID`, return URLs) |
+| [hosted-checkout-verify.sh](hosted-checkout-verify.sh) | Optional hosted checkout — verify/retrieve a session server-side (`SESSION_PUBLIC_ID`, `PARTNER_CHECKOUT_KEY`) |
 
 Typical sequence:
 

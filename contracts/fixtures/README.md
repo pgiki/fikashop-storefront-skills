@@ -30,7 +30,13 @@ Example JSON payloads for agent tests and codegen. Source: [docs/storefront-inte
 | [payment-states.json](payment-states.json) | `GET …/checkout/payment-states/{id}/` |
 | [payment-capture-request.json](payment-capture-request.json) | `POST /payments/process/{reference}/` |
 | [payment-capture-success.json](payment-capture-success.json) | Capture STK success |
-| [payment-capture-redirect.json](payment-capture-redirect.json) | Hosted checkout redirect |
+| [payment-capture-redirect.json](payment-capture-redirect.json) | Payment capture `redirect` status (provider redirect) |
+| [hosted-session-create-request.json](hosted-session-create-request.json) | `POST /checkout/sessions/` create body (partner server) |
+| [hosted-session.json](hosted-session.json) | `POST /checkout/sessions/` create response (`?token=` hosted URL) |
+| [hosted-session-resolve.json](hosted-session-resolve.json) | `GET /checkout/sessions/resolve/` response (basket + partner, no partner metadata) |
+| [hosted-checkout-submit-request.json](hosted-checkout-submit-request.json) | `POST /checkout/sessions/submit/` body |
+| [hosted-payment-status.json](hosted-payment-status.json) | `GET /checkout/sessions/payment-status/` async processing response |
+| [hosted-webhook-async-payment-succeeded.json](hosted-webhook-async-payment-succeeded.json) | `checkout.session.async_payment_succeeded` webhook payload |
 | [product-detail-digital.json](product-detail-digital.json) | `GET /products/{id}/` digital product |
 | [product-detail-modifiers.json](product-detail-modifiers.json) | `GET /products/{id}/` with modifier groups |
 | [order-receipt.json](order-receipt.json) | `GET /orders/{id}/receipt/` |

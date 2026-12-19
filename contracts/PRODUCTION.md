@@ -12,7 +12,7 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 | **Webhooks** | `POST /payments/webhook/{variant}/` is server-side only. Storefronts poll order state. |
 | **reCAPTCHA** | Off by default. If enabled for a deployment, a captcha-less checkout fails `406` with a `recaptcha` error key; retry the same checkout (same `Idempotency-Key`) with a fresh v3 token as top-level `"recaptcha"` (site key is in your integration handover; tokens are single-use). |
 | **Cash / COD** | Storefront cannot call `complete-deferred-payment`. Show confirmation; digital goods unlock after staff collection. |
-| **Secrets** | No `client_secret` in SPA bundles; use PKCE public clients. |
+| **Secrets** | No `client_secret` in SPA bundles; use PKCE public clients. Hosted checkout's `X-Partner-Checkout-Key` is server-side only; the `session.url` capability is a bearer secret in a `?token=` query param — never log or analytics-track it. |
 | **TLS** | Always `https://` for `{API_BASE}` and `{OIDC_ISS}`. |
 
 ## Payment capture checklist
@@ -31,6 +31,18 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 - [ ] `location.coordinates` = `[lng, lat]`
 - [ ] Payment key = `method_type`, `variant` = `code`
 - [ ] Disable submit button during `POST /checkout/`
+
+## Hosted checkout checklist (optional partner-server flow)
+
+- [ ] Store `X-Partner-Checkout-Key` only in server-side secrets; send only from the partner backend to `/shop/api/checkout/sessions/` (plus `Authorization: Api-Key …` if the gateway middleware is enabled)
+- [ ] Allowlist exact HTTPS return origins for the credential; use only `{CHECKOUT_SESSION_ID}`, `{ORDER_ID}`, `{ORDER_NUMBER}` placeholders
+- [ ] Create sessions with the shopper's existing `Session-Id` (no `basket_id`) and a stable `Idempotency-Key`; handle `409` and `503`
+- [ ] Redirect browser to `session.url`; never log/cache the URL or forward `?token=` to analytics, referrers, or `/payments/process/`
+- [ ] Serve hosted capability calls with `X-Hosted-Checkout-Token` (CORS must allow it) and poll `/payment-status/` for async payments
+- [ ] Before fulfillment, retrieve `/checkout/sessions/{session_id}/` and require `payment_status === "paid"` plus matching `amount_total`/`currency`/order/reference metadata
+- [ ] Register a signed webhook endpoint and handle `checkout.session.created|completed|async_payment_succeeded|async_payment_failed|expired` idempotently (verify `Fikashop-Signature`, dedupe `event.id`, respond `2xx` quickly)
+- [ ] Treat Snippe card `/checkout/hosted/return?token=…` as the only PSP callback; do not promise automatic return for ClickPesa card
+- [ ] Ask the API operator to schedule session expiry so `checkout.session.expired` fires without further requests
 
 ## Reference deployment
 
