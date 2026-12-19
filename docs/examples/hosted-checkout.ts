@@ -13,7 +13,7 @@
 export type HostedCheckoutConfig = {
   apiBase: string;
   partnerId: string;
-  /** sk_fika_{test|live}_… — server-side only. */
+  /** sk_fika_{test|live}_… — server-side only; created in FikaShop Admin/Mobile → API keys (shown once) or supplied by the FikaShop operator. */
   partnerCheckoutKey: string;
   /** Optional platform API key when ApiGatewayMiddleWare is enabled. */
   platformApiKey?: string;
@@ -62,7 +62,7 @@ export type HostedCheckoutSession = {
 
 function partnerHeaders(config: HostedCheckoutConfig): Record<string, string> {
   if (!config.partnerCheckoutKey) {
-    throw new Error('Set the server-side partner checkout key supplied by FikaShop.');
+    throw new Error('Set the server-side partner checkout key created in FikaShop Admin/Mobile → API keys (or supplied by FikaShop).');
   }
   const headers: Record<string, string> = {
     Accept: 'application/json',

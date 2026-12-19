@@ -28,3 +28,7 @@ export SESSION_ID="SID:ANON:..."
 ```
 
 To place COD after the basket and shipping quote, provide `BASKET_ID`, `SHIPPING_METHOD_CODE`, and the shipping address variables documented in [checkout-cod.sh](checkout-cod.sh). Keep and reuse the same `IDEMPOTENCY_KEY` only when retrying that checkout attempt. Guest checkout requires the store/deployment setting to allow it.
+
+## Hosted checkout key
+
+`hosted-checkout-create.sh` and `hosted-checkout-verify.sh` need `PARTNER_CHECKOUT_KEY` (`sk_fika_{test|live}_…`). Partner staff create and manage it in **FikaShop Admin → Settings → Security → API keys** or **FikaShop Mobile → Settings → Developer → API keys** (staff/superuser accounts), or ask the FikaShop operator. Set the exact HTTPS return origins when creating or rotating the key; copy the raw key once into a server-side secret and never export it into browser/mobile storefront code or logs.

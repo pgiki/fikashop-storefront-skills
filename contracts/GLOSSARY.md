@@ -19,6 +19,6 @@
 | Guest order token | The `guest_access_token` returned by guest checkout; send it as `X-Order-Token` to retrieve that order without signing in. |
 | Hosted checkout session | A partner-server-created checkout record (`fcs_…`) wrapping the shopper's open partner basket; created with `X-Partner-Checkout-Key` and the shopper's `Session-Id`. |
 | Hosted checkout capability | A signed, expiring session token carried in `session.url` as `?token=…` and sent by the hosted page as `X-Hosted-Checkout-Token`. Treat as a secret. |
-| Partner checkout key | Server-side credential (`sk_fika_{test\|live}_…`) sent as `X-Partner-Checkout-Key`; restricted to allowlisted HTTPS return origins. |
+| Partner checkout key | Server-side credential (`sk_fika_{test\|live}_…`) sent as `X-Partner-Checkout-Key`; issued once via FikaShop Admin/Mobile or CLI and restricted to allowlisted HTTPS return origins. |
 
 Use the literal API field and endpoint names in requests. These definitions are only to make the concepts easier to understand.

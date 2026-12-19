@@ -10,7 +10,8 @@ Which headers to send on each storefront screen. Bearer = end-user OIDC `access_
 | Address book | Optional | **Required** | **Send** | Saved addresses belong to the signed-in shopper |
 | Shipping quote | **Required** | Optional | **Send** | Send address; `location` uses `[longitude, latitude]` |
 | Checkout methods / submit | **Required** | Optional for guest-eligible shop | **Send** | Read `storefront.allow_anonymous_checkout` from `GET /partners/{id}/` at bootstrap |
-| Hosted session create/retrieve/expire (partner server) | Required on create | Not used; platform `Authorization: Api-Key` if middleware enabled | **Send** | Send `X-Partner-Checkout-Key`; create also requires `Idempotency-Key`. Never expose the partner key to the browser |
+| Checkout key management (FikaShop Admin/Mobile, partner staff) | n/a | **Required** (partner staff/superuser OIDC token) | n/a | Manage `X-Partner-Checkout-Key` (list metadata, create/rotate with raw key shown once, revoke). Never send `X-Partner-Checkout-Key` to these routes |
+| Hosted session create/retrieve/expire (partner server) | Required on create | Not used; platform `Authorization: Api-Key` if middleware enabled | **Send** | Send `X-Partner-Checkout-Key` obtained from FikaShop Admin/Mobile → API keys or the FikaShop operator; create also requires `Idempotency-Key`. Never expose the partner key to the browser |
 | Hosted checkout page (capability routes) | n/a | Optional | Set by session | Send `X-Hosted-Checkout-Token: fcs_…`; never log or forward it; do not send it to `/payments/process/` |
 | Payment capture | Optional | Not generally required | n/a (payments root) | Token is in `POST /payments/process/{token}/`; do not rely on Bearer for capture authorization |
 | Signed-in order history/detail | AUTH | **Required** | **Send** | The signed-in shopper must own the order |
@@ -19,7 +20,7 @@ Which headers to send on each storefront screen. Bearer = end-user OIDC `access_
 | Digital downloads | AUTH | **Required** | **Send** | Requires an eligible order or account grant |
 | Login merge | Same UUID; AUTH after login | **Required** | **Send** | `GET /shop/api/start-session/` |
 
-Guest checkout is only available when enabled for the store and deployment. The API does not provide partner onboarding; request the store ID/code, API host and OIDC client details from the organisation operating the store.
+Guest checkout is only available when enabled for the store and deployment. The API does not provide partner onboarding; request the store ID/code, API host and OIDC client details from the organisation operating the store. Checkout keys are created and managed by partner staff in FikaShop Admin/Mobile → API keys (or by the FikaShop operator), not from the storefront API.
 
 ## Example header sets
 
@@ -56,7 +57,14 @@ X-Partner-Id: {PARTNER_ID}
 Content-Type: application/json
 ```
 
-**Hosted session creation** (partner server only)
+**Checkout key management** (FikaShop Admin/Mobile, partner staff only)
+
+```http
+Authorization: Bearer <staff_access_token>
+Accept: application/json
+```
+
+**Hosted session creation** (partner server only; key created in FikaShop Admin/Mobile → API keys or issued by the FikaShop operator)
 
 ```http
 Authorization: Api-Key {PLATFORM_API_KEY}      # only if gateway middleware is enabled

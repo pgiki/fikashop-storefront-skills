@@ -1641,6 +1641,488 @@ paths:
           description: ""
         "404":
           description: No response body
+  /shop/api/checkout/sessions/:
+    post:
+      operationId: shop_hosted_checkout_session_create
+      description: Partner-server creation/retrieval boundary; does not replace global API auth.
+      summary: Create an idempotent partner-scoped hosted checkout session
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          schema:
+            type: string
+          description: Unique per partner checkout attempt.
+          required: true
+        - in: header
+          name: Session-Id
+          schema:
+            type: string
+          description: Existing FikaShop browser session that owns the open basket.
+          required: true
+        - in: header
+          name: X-Partner-Checkout-Key
+          schema:
+            type: string
+          description: Partner-scoped server credential. Not an Authorization bearer key.
+          required: true
+        - in: header
+          name: X-Partner-Id
+          schema:
+            type: string
+          description: Optional legacy partner identifier. When supplied, it must match the partner bound to X-Partner-Checkout-Key.
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HostedCheckoutSessionCreateRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/HostedCheckoutSessionCreateRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/HostedCheckoutSessionCreateRequest"
+        required: true
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+          description: ""
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+          description: ""
+  /shop/api/checkout/sessions/{session_id}/:
+    get:
+      operationId: shop_hosted_checkout_session_retrieve
+      summary: Retrieve a session using the owning partner's server credential
+      parameters:
+        - in: header
+          name: X-Partner-Checkout-Key
+          schema:
+            type: string
+          description: Partner-scoped server credential. Not an Authorization bearer key.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: session_id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+          description: ""
+        "404":
+          description: No response body
+  /shop/api/checkout/sessions/{session_id}/expire/:
+    post:
+      operationId: shop_hosted_checkout_session_expire
+      summary: Revoke an active session using the owning partner credential
+      parameters:
+        - in: header
+          name: X-Partner-Checkout-Key
+          schema:
+            type: string
+          description: Partner-scoped server credential. Not an Authorization bearer key.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - in: path
+          name: session_id
+          schema:
+            type: string
+          required: true
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+        "404":
+          description: No response body
+  /shop/api/checkout/sessions/resolve/:
+    get:
+      operationId: shop_hosted_checkout_session_resolve
+      summary: Resolve the hosted session and read-only basket from its header capability
+      parameters:
+        - in: header
+          name: X-Hosted-Checkout-Token
+          schema:
+            type: string
+          description: Signed, session-scoped capability read from the URL query param.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutResolveResponse"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutResolveResponse"
+          description: ""
+        "401":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/checkout/sessions/basket/:
+    get:
+      operationId: shop_hosted_checkout_basket_retrieve
+      summary: Read the session's exact partner basket
+      parameters:
+        - in: header
+          name: X-Hosted-Checkout-Token
+          schema:
+            type: string
+          description: Signed, session-scoped capability read from the URL query param.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+          description: ""
+  /shop/api/checkout/sessions/shipping-methods/:
+    get:
+      operationId: shop_api_checkout_sessions_shipping_methods_retrieve
+      description: |-
+        Get the available shipping methods and their cost for this order.
+
+        GET:
+        A list of shipping method details and the prices.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+          description: ""
+    post:
+      operationId: shop_api_checkout_sessions_shipping_methods_create
+      description: |-
+        Basket shipping methods; when ``pos_cart_signature`` is posted, quote against
+        the POS cart contents instead of the session basket.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingAddressRequest"
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/ShippingAddressRequest"
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ShippingAddressRequest"
+        required: true
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShippingAddress"
+          description: ""
+  /shop/api/checkout/sessions/payment-methods/:
+    get:
+      operationId: shop_api_checkout_sessions_payment_methods_retrieve
+      description: |-
+        Return partner-specific `shop.payment` payment provider options for checkout.
+
+        Send ``X-Currency`` to list only methods supporting that currency;
+        each row carries its ``supported_currencies``.
+      parameters:
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopCheckoutPaymentMethodSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopCheckoutPaymentMethodSerializer"
+          description: ""
+  /shop/api/checkout/sessions/submit/:
+    post:
+      operationId: shop_hosted_checkout_session_submit
+      description: Use Oscar/FikaShop's existing checkout/payment pipeline with a bound basket.
+      summary: Submit this session's basket through the existing checkout pipeline
+      parameters:
+        - in: header
+          name: X-Hosted-Checkout-Token
+          schema:
+            type: string
+          description: Signed, session-scoped capability read from the URL query param.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/ShopStorefrontOrderSerializer"
+          description: ""
+        "406":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
+  /shop/api/checkout/sessions/payment-status/:
+    get:
+      operationId: shop_hosted_checkout_payment_status
+      summary: Poll the session-bound order and async payment states
+      parameters:
+        - in: header
+          name: X-Hosted-Checkout-Token
+          schema:
+            type: string
+          description: Signed, session-scoped capability read from the URL query param.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+            text/html:
+              schema:
+                $ref: "#/components/schemas/HostedCheckoutSessionResponse"
+          description: ""
+  /shop/api/checkout/sessions/expire/:
+    post:
+      operationId: shop_hosted_checkout_session_self_expire
+      summary: Revoke the current hosted session
+      parameters:
+        - in: header
+          name: X-Hosted-Checkout-Token
+          schema:
+            type: string
+          description: Signed, session-scoped capability read from the URL query param.
+          required: true
+        - in: query
+          name: format
+          schema:
+            type: string
+            enum:
+              - html
+              - json
+        - $ref: "#/components/parameters/FikashopPartnerId"
+        - $ref: "#/components/parameters/FikashopCurrency"
+        - $ref: "#/components/parameters/FikashopSessionId"
+      tags:
+        - shop
+      security:
+        - {}
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+            text/html:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ""
   /shop/api/orders/:
     get:
       operationId: shop_api_orders_list
@@ -2624,6 +3106,311 @@ components:
         - name
         - printable_name
         - url
+    HostedCheckoutOrderSnapshot:
+      type: object
+      properties:
+        id:
+          type: integer
+        number:
+          type: string
+          nullable: true
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/HostedCheckoutPaymentSnapshot"
+      required:
+        - id
+        - number
+        - payments
+    HostedCheckoutPaymentMethodSnapshot:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+        - code
+    HostedCheckoutPaymentSnapshot:
+      type: object
+      properties:
+        reference:
+          type: string
+        variant:
+          type: string
+        status:
+          type: string
+        payment_method:
+          $ref: "#/components/schemas/HostedCheckoutPaymentMethodSnapshot"
+        extra_data:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: string
+      required:
+        - extra_data
+        - payment_method
+        - reference
+        - status
+        - variant
+    HostedCheckoutResolveResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        object:
+          enum:
+            - checkout.session
+          type: string
+          description: "* `checkout.session` - checkout.session"
+          x-spec-enum-id: 4ed98e7227b7f3ac
+        status:
+          type: string
+        payment_status:
+          enum:
+            - unpaid
+            - processing
+            - failed
+            - paid
+          type: string
+          description: |-
+            * `unpaid` - unpaid
+            * `processing` - processing
+            * `failed` - failed
+            * `paid` - paid
+          x-spec-enum-id: eebaf810663d3b48
+        amount_total:
+          type: string
+        currency:
+          type: string
+        client_reference_id:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+        customer_email:
+          type: string
+          format: email
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        customer_phone:
+          type: string
+          nullable: true
+        order_number:
+          type: string
+          nullable: true
+        basket_id:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        order_id:
+          type: integer
+          nullable: true
+        retryable:
+          type: boolean
+        url:
+          type: string
+        success_url:
+          type: string
+        cancel_url:
+          type: string
+        failure_url:
+          type: string
+          nullable: true
+        order_status:
+          type: string
+          nullable: true
+        payment_method_states:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+          nullable: true
+        order:
+          allOf:
+            - $ref: "#/components/schemas/HostedCheckoutOrderSnapshot"
+          nullable: true
+        basket:
+          $ref: "#/components/schemas/ShopStorefrontBasketSerializer"
+        partner:
+          $ref: "#/components/schemas/ShopPartnerList"
+      required:
+        - amount_total
+        - basket
+        - basket_id
+        - cancel_url
+        - created_at
+        - currency
+        - customer_email
+        - customer_name
+        - customer_phone
+        - expires_at
+        - failure_url
+        - id
+        - object
+        - order_id
+        - order_number
+        - partner
+        - payment_status
+        - retryable
+        - status
+        - success_url
+    HostedCheckoutSessionCreateRequest:
+      type: object
+      properties:
+        success_url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        cancel_url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+        failure_url:
+          type: string
+          maxLength: 2048
+        client_reference_id:
+          type: string
+          nullable: true
+          description: Optional merchant reference (maximum 200 characters).
+          maxLength: 200
+        metadata:
+          description: Optional object of at most 50 string pairs; keys are 1–40 characters (no square brackets), values at most 500 characters.
+        customer_email:
+          type: string
+          format: email
+          nullable: true
+          minLength: 1
+          description: Optional valid customer email address.
+          maxLength: 254
+        customer_name:
+          type: string
+          nullable: true
+          description: Optional customer display name (maximum 255 characters).
+          maxLength: 255
+        customer_phone:
+          type: string
+          nullable: true
+          description: Optional valid international customer phone number.
+        expires_in:
+          type: integer
+          maximum: 86400
+          minimum: 900
+          default: 3600
+      required:
+        - cancel_url
+        - success_url
+    HostedCheckoutSessionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        object:
+          enum:
+            - checkout.session
+          type: string
+          description: "* `checkout.session` - checkout.session"
+          x-spec-enum-id: 4ed98e7227b7f3ac
+        status:
+          type: string
+        payment_status:
+          enum:
+            - unpaid
+            - processing
+            - failed
+            - paid
+          type: string
+          description: |-
+            * `unpaid` - unpaid
+            * `processing` - processing
+            * `failed` - failed
+            * `paid` - paid
+          x-spec-enum-id: eebaf810663d3b48
+        amount_total:
+          type: string
+        currency:
+          type: string
+        client_reference_id:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+        customer_email:
+          type: string
+          format: email
+          nullable: true
+        customer_name:
+          type: string
+          nullable: true
+        customer_phone:
+          type: string
+          nullable: true
+        order_number:
+          type: string
+          nullable: true
+        basket_id:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+        order_id:
+          type: integer
+          nullable: true
+        retryable:
+          type: boolean
+        url:
+          type: string
+        success_url:
+          type: string
+        cancel_url:
+          type: string
+        failure_url:
+          type: string
+          nullable: true
+        order_status:
+          type: string
+          nullable: true
+        payment_method_states:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties: {}
+          nullable: true
+        order:
+          allOf:
+            - $ref: "#/components/schemas/HostedCheckoutOrderSnapshot"
+          nullable: true
+      required:
+        - amount_total
+        - basket_id
+        - cancel_url
+        - created_at
+        - currency
+        - customer_email
+        - customer_name
+        - customer_phone
+        - expires_at
+        - failure_url
+        - id
+        - object
+        - order_id
+        - order_number
+        - payment_status
+        - retryable
+        - status
+        - success_url
     InlineBillingAddress:
       type: object
       description: Correctly map oscar fields to serializer fields.
@@ -3617,7 +4404,6 @@ components:
             - refunded
             - error
             - input
-            - cancelled
           type: string
           description: |-
             * `waiting` - Waiting for confirmation
@@ -3627,8 +4413,7 @@ components:
             * `refunded` - Refunded
             * `error` - Error
             * `input` - Input
-            * `cancelled` - Cancelled
-          x-spec-enum-id: a229c6d8213cd1c0
+          x-spec-enum-id: 9f6c52d53c79a88f
           readOnly: true
         total:
           type: number
@@ -4965,6 +5750,88 @@ components:
         - id
         - line1
         - url
+    ShopPartnerList:
+      type: object
+      description: Slim partner payload for marketplace browse cards.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          format: uri
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 128
+        description:
+          type: string
+          nullable: true
+          maxLength: 1024
+        logo:
+          type: string
+          format: uri
+          description: The logo of the business
+        cover_photo:
+          type: string
+          format: uri
+          description: The background cover photo of the business
+        business_type:
+          type: string
+          readOnly: true
+          nullable: true
+        storefront:
+          allOf:
+            - $ref: "#/components/schemas/StorefrontSettings"
+          readOnly: true
+        is_active:
+          type: boolean
+        allow_store_pickup:
+          type: boolean
+          title: Has Store Pickup
+          description: If True, self pickup shipping option is added
+        allow_shipping:
+          type: boolean
+          description: If True, delivery options will be presented
+        allow_dine_in:
+          type: boolean
+        allow_flexible_delivery:
+          type: boolean
+          description: If True, the business will contact the customer to discuss the delivery price
+        is_open:
+          type: boolean
+          readOnly: true
+        primary_address:
+          allOf:
+            - $ref: "#/components/schemas/ShopPartnerListAddress"
+          readOnly: true
+        primary_category_name:
+          type: string
+          readOnly: true
+      required:
+        - business_type
+        - code
+        - id
+        - is_open
+        - primary_address
+        - primary_category_name
+        - storefront
+        - url
+    ShopPartnerListAddress:
+      type: object
+      properties:
+        formatted_address:
+          type: string
+          readOnly: true
+        location:
+          readOnly: true
+      required:
+        - formatted_address
+        - location
     ShopPartnerSerializer:
       type: object
       description: Correctly map oscar fields to serializer fields.
@@ -5280,6 +6147,7 @@ components:
             * `Frozen` - Frozen - the cart cannot be modified
             * `Submitted` - Submitted - has been ordered at the checkout
           x-spec-enum-id: 8bf34ffcd943a0fa
+          default: Open
         lines:
           type: object
           additionalProperties: {}
@@ -5343,10 +6211,6 @@ components:
           type: object
           additionalProperties: {}
           readOnly: true
-        partner:
-          type: object
-          additionalProperties: {}
-          readOnly: true
         display_currency:
           type: string
           readOnly: true
@@ -5366,7 +6230,6 @@ components:
         - is_shipping_required
         - is_tax_known
         - lines
-        - partner
         - surcharges
         - url
     ShopStorefrontBasketSerializerRequest:
@@ -5392,6 +6255,7 @@ components:
             * `Frozen` - Frozen - the cart cannot be modified
             * `Submitted` - Submitted - has been ordered at the checkout
           x-spec-enum-id: 8bf34ffcd943a0fa
+          default: Open
         total_excl_tax:
           type: number
           format: double

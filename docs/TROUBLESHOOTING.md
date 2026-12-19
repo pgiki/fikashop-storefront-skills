@@ -75,6 +75,12 @@ curl -i -X OPTIONS "${API_BASE}/shop/api/products/" \
 
 A correct deployment returns `Access-Control-Allow-Origin` echoing your origin. No such header (or a browser `CORS error` in the console) means your origin is not allowlisted — send the exact origin to whoever issued your `{PARTNER_ID}` and ask for it to be added. Server-to-server/mobile clients don't hit CORS.
 
+## Hosted checkout key errors
+
+- **`401` from `/shop/api/checkout/sessions/` (or retrieve/expire):** `X-Partner-Checkout-Key` is missing, malformed, or revoked, or it was sent to the wrong route. Partner staff can create or rotate a replacement in **FikaShop Admin → Settings → Security → API keys** or **FikaShop Mobile → Settings → Developer → API keys** (shown once), or ask the FikaShop operator; update the server-side secret and restart checkout. If a hosted capability (`X-Hosted-Checkout-Token`) expired or was revoked, restart checkout from the partner server.
+- **`400` invalid return URL origin:** return URLs must use an exact HTTPS origin configured on the key (scheme and host only, no path/query/fragment). Create or rotate the key with the right origin in FikaShop Admin/Mobile → API keys.
+- **`403` on `/shop/api/partner-checkout/...` management routes:** the signed-in account is not partner staff for that partner (or is not a superuser), or `X-Partner-Checkout-Key` was sent to a management route. Use the normal staff Bearer token from FikaShop Admin/Mobile.
+
 ## reCAPTCHA on checkout
 
 Off unless the deployment enables it. Symptom: `POST /checkout/` returns `406` with a `recaptcha` key in the error body. Fix: mint a fresh reCAPTCHA v3 token (site key from your integration handover) and retry the **same** checkout — same `Idempotency-Key` — with `"recaptcha": "<token>"` at the top level. Tokens are single-use; never cache or reuse one.

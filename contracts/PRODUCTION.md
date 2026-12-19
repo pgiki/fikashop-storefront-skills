@@ -12,7 +12,7 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 | **Webhooks** | `POST /payments/webhook/{variant}/` is server-side only. Storefronts poll order state. |
 | **reCAPTCHA** | Off by default. If enabled for a deployment, a captcha-less checkout fails `406` with a `recaptcha` error key; retry the same checkout (same `Idempotency-Key`) with a fresh v3 token as top-level `"recaptcha"` (site key is in your integration handover; tokens are single-use). |
 | **Cash / COD** | Storefront cannot call `complete-deferred-payment`. Show confirmation; digital goods unlock after staff collection. |
-| **Secrets** | No `client_secret` in SPA bundles; use PKCE public clients. Hosted checkout's `X-Partner-Checkout-Key` is server-side only; the `session.url` capability is a bearer secret in a `?token=` query param — never log or analytics-track it. |
+| **Secrets** | No `client_secret` in SPA bundles; use PKCE public clients. Hosted checkout's `X-Partner-Checkout-Key` is issued by partner staff via FikaShop Admin/Mobile → API keys (shown once) or by the FikaShop operator; keep it server-side only and rotate/revoke it from the same screen. The `session.url` capability is a bearer secret in a `?token=` query param — never log or analytics-track it. |
 | **TLS** | Always `https://` for `{API_BASE}` and `{OIDC_ISS}`. |
 
 ## Payment capture checklist
@@ -34,8 +34,9 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 
 ## Hosted checkout checklist (optional partner-server flow)
 
-- [ ] Store `X-Partner-Checkout-Key` only in server-side secrets; send only from the partner backend to `/shop/api/checkout/sessions/` (plus `Authorization: Api-Key …` if the gateway middleware is enabled)
-- [ ] Allowlist exact HTTPS return origins for the credential; use only `{CHECKOUT_SESSION_ID}`, `{ORDER_ID}`, `{ORDER_NUMBER}` placeholders
+- [ ] Partner staff obtain `X-Partner-Checkout-Key` from FikaShop Admin → Settings → Security → API keys or FikaShop Mobile → Settings → Developer → API keys (or ask the FikaShop operator); store it only in server-side secrets and send it only from the partner backend to `/shop/api/checkout/sessions/` (plus `Authorization: Api-Key …` if the gateway middleware is enabled)
+- [ ] Set exact HTTPS return origins for the credential when creating or rotating it; use only `{CHECKOUT_SESSION_ID}`, `{ORDER_ID}`, `{ORDER_NUMBER}` placeholders
+- [ ] Rotate/revoke checkout keys from the same Admin/Mobile screen when rotating server secrets or on suspected exposure
 - [ ] Create sessions with the shopper's existing `Session-Id` (no `basket_id`) and a stable `Idempotency-Key`; handle `409` and `503`
 - [ ] Redirect browser to `session.url`; never log/cache the URL or forward `?token=` to analytics, referrers, or `/payments/process/`
 - [ ] Serve hosted capability calls with `X-Hosted-Checkout-Token` (CORS must allow it) and poll `/payment-status/` for async payments
@@ -49,5 +50,6 @@ From [docs/storefront-integration.md Appendix E](../docs/storefront-integration.
 | Item | Value |
 |------|-------|
 | Reference API | `https://api.fikashop.app` (custom deployments may differ; use your assigned host) |
+| Checkout key management | Partner staff create/list/rotate/revoke `X-Partner-Checkout-Key` in FikaShop Admin → Settings → Security → API keys or FikaShop Mobile → Settings → Developer → API keys (one-time reveal); operator CLI fallback exists |
 | Demo partner | **None.** This pack ships no demo store or credentials, and the reference host has no guaranteed demo partner — obtain `{PARTNER_ID}` (and OIDC details if needed) with your integration handover |
 | OpenAPI | Swagger UI `{API_BASE}/docs/`; spec `{API_BASE}/docs/schema/` / `{API_BASE}/docs/openapi.yaml` |

@@ -432,6 +432,7 @@ Content-Type: application/json
 
 Key rules:
 
+- Obtain `X-Partner-Checkout-Key` from FikaShop Admin → Settings → Security → API keys or FikaShop Mobile → Settings → Developer → API keys (partner staff/superuser accounts), or from the FikaShop operator. The raw key is shown once; store it only on your partner server. Configure exact HTTPS return origins when creating or rotating the key, and rotate/revoke from the same screen when needed.
 - Return URLs must be HTTPS on exact origins allowlisted on the partner credential; supported placeholders are `{CHECKOUT_SESSION_ID}`, `{ORDER_ID}`, `{ORDER_NUMBER}`. `expires_in` is 900–86400 seconds (default 3600).
 - Redirect the browser to the returned `url` (`https://fikashop.app/checkout/hosted?token=…`). The capability is a copyable/shareable query parameter, not a fragment — treat it as a secret and never log it or send it to `/payments/process/`.
 - The hosted page talks to capability routes (`resolve`, `basket`, `shipping-methods`, `payment-methods`, `submit`, `payment-status`, `expire`) using `X-Hosted-Checkout-Token`.

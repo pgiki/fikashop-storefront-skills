@@ -52,6 +52,7 @@ ln -sf /path/to/fikashop-storefront-skills .cursor/skills/fikashop-storefront-sk
 - `{PARTNER_ID}` (numeric ID or store `code`) from the organization providing your integration details
 - `{API_BASE}` (default reference host: `https://api.fikashop.app`; use your assigned host if different)
 - OIDC public client at `https://oidc.fikachu.com` with PKCE redirect URI
+- For optional hosted checkout: a server-side `X-Partner-Checkout-Key` (`sk_fika_{test|live}_…`) created by partner staff in **FikaShop Admin → Settings → Security → API keys** or **FikaShop Mobile → Settings → Developer → API keys** (shown once), or issued by the FikaShop operator
 
 The public API does not provide self-service storefront/partner onboarding. Ask the person or organisation operating your store for these values before building the integration.
 
@@ -66,7 +67,7 @@ The public API does not provide self-service storefront/partner onboarding. Ask 
 7. Load available payment methods, then `POST /shop/api/checkout/` with a stable `Idempotency-Key`.
 8. If `order.payments.length > 0` → `POST /payments/process/{reference}/`; otherwise show confirmation. Keep `guest_access_token` for guest-order access.
 
-**Hosted checkout alternative:** create a session from your server with `POST /shop/api/checkout/sessions/` (`X-Partner-Checkout-Key` + the shopper's `Session-Id`), redirect the browser to `session.url`, then verify the session server-side (`payment_status: "paid"`) and/or handle signed `checkout.session.*` webhooks before fulfillment. See [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md).
+**Hosted checkout alternative:** obtain a server-side `X-Partner-Checkout-Key` from FikaShop Admin/Mobile → API keys (allowed HTTPS return origins are configured with the key; the raw value is shown once) or from the FikaShop operator, create a session from your server with `POST /shop/api/checkout/sessions/` (`X-Partner-Checkout-Key` + the shopper's `Session-Id`), redirect the browser to `session.url`, then verify the session server-side (`payment_status: "paid"`) and/or handle signed `checkout.session.*` webhooks before fulfillment. Rotate/revoke the key from the same screen. See [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md).
 
 See [contracts/CHECKLIST.md](contracts/CHECKLIST.md) for the full QA list.
 

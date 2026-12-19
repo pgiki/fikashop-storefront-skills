@@ -31,7 +31,7 @@ sequenceDiagram
 
 | Header | Used by | Rule |
 |--------|---------|------|
-| `X-Partner-Checkout-Key` | Partner server only | `sk_fika_{test\|live}_…` hosted-checkout credential issued out of band by the FikaShop operator. Never ship it to a browser or mobile app. Restricted to exact HTTPS return origins configured on the credential. |
+| `X-Partner-Checkout-Key` | Partner server only | `sk_fika_{test\|live}_…` hosted-checkout credential issued by the FikaShop operator or by partner staff via FikaShop Admin/Mobile (shown once) or the CLI. Never ship it to a browser or mobile app. Restricted to exact HTTPS return origins configured on the credential. |
 | `Authorization: Api-Key …` | Partner server (when enabled) | Existing platform API key if `ApiGatewayMiddleWare` is enabled. It is separate from the partner checkout key. |
 | `X-Hosted-Checkout-Token` | Hosted page | Signed, expiring session capability from `session.url` (`fcs_{test\|live}_…`). Scoped only to hosted-checkout routes. |
 | `Session-Id` | Session creation | Existing shopper session that owns the partner's open basket. Do not rotate it. |
@@ -40,6 +40,32 @@ sequenceDiagram
 | `Authorization: Bearer …` | Hosted page (optional) | Normal shopper OIDC token may accompany capability calls when signed in; it does not replace the capability. |
 
 The capability is distinct from the partner key and from a shopper Bearer token. Hosted capability routes do not accept the partner checkout key, and payment-process calls must not receive the hosted capability.
+
+## Obtaining and managing the partner checkout key
+
+Partner staff (or platform superusers) create and manage `X-Partner-Checkout-Key` in the FikaShop admin surfaces:
+
+- **FikaShop Admin:** Settings → Security → API keys → **Partner checkout keys**
+- **FikaShop Mobile** (staff/superuser accounts): Settings → Developer → API keys
+
+Select the business, choose **Create key**, enter an optional label, pick **Test** or **Live**, and add one or more exact HTTPS return origins (scheme and host only, for example `https://shop.example.com`). Live keys require an active partner. The full `sk_fika_{test|live}_…` value is shown **once** in a copy-once dialog; copy it directly into your partner server's secret manager. It is never shown again in the UI or returned by list endpoints—only metadata such as the key prefix, mode, allowed origins, created/last-used/revoked timestamps, and status are listed.
+
+From the same screen you can:
+
+- **Rotate** an active key — creates a replacement (shown once) and immediately revokes the old key.
+- **Revoke** a key — requests using it fail immediately with `401`.
+
+The underlying staff-authenticated management API (normal OIDC bearer/session auth, restricted to partner staff or superusers; never send `X-Partner-Checkout-Key` to these routes) is:
+
+| Method | Path | Purpose |
+| ------ | ---- | ------- |
+| `GET` | `/shop/api/partner-checkout/partners/` | Partners the caller may manage |
+| `GET` | `/shop/api/partner-checkout/credentials/?partner=<id\|code>` | List credential metadata (secrets omitted) |
+| `POST` | `/shop/api/partner-checkout/credentials/` | Create `{ partner, name, mode, allowed_origins }`; raw `key` returned once |
+| `POST` | `/shop/api/partner-checkout/credentials/{id}/revoke/` | Revoke a key |
+| `POST` | `/shop/api/partner-checkout/credentials/{id}/rotate/` | Atomically replace and revoke the old key; new raw `key` returned once |
+
+If the UI is unavailable during bootstrap or an incident, a FikaShop operator can still issue or revoke a key out of band with `manage.py issue_partner_checkout_credential` / `manage.py revoke_partner_checkout_credential`. Whatever the issuance path, the key belongs only in your **partner server** configuration: never embed it in a browser or mobile storefront bundle, and never log it or expose it to shoppers. The FikaShop Mobile screen above is only an admin surface for staff to manage and copy the server secret.
 
 ## 1. Prepare the basket
 

@@ -10,8 +10,11 @@ Prerequisites and first successful API call for a **single-partner** fikashop st
 | API host | `https://api.fikashop.app` | `API_BASE` |
 | Identity provider | `https://oidc.fikachu.com` | `OIDC_ISS` |
 | OIDC client | Public app registration (if sign-in is needed) | `OIDC_CLIENT_ID` + redirect URI |
+| Partner checkout key (optional hosted checkout) | `sk_fika_{test\|live}_…` created by partner staff | `X-Partner-Checkout-Key` (partner server only) |
 
 You do **not** onboard stores via the storefront API. Ask the organisation operating your store for the API host, partner identifier, and (if needed) public OIDC client/redirect URI. There are no self-service demo credentials in this skill pack.
+
+If you use optional hosted checkout, partner staff can create and manage the `X-Partner-Checkout-Key` in **FikaShop Admin → Settings → Security → API keys → Partner checkout keys**, or in **FikaShop Mobile → Settings → Developer → API keys** for staff/superuser accounts; otherwise ask the FikaShop operator. Choose test/live mode and the exact HTTPS return origins when creating the key. The full key is shown once—store it only in your partner server's secret manager and never in a browser or mobile storefront bundle. Rotating replaces the key and revokes the old one immediately; revoking disables it immediately.
 
 ## Environment variables
 
@@ -22,6 +25,7 @@ You do **not** onboard stores via the storefront API. Ask the organisation opera
 | `OIDC_CLIENT_ID` | `your-client-id` | OAuth2 public client (PKCE) |
 | `OIDC_REDIRECT_URI` | `https://your-store.com/auth` | Must match IdP registration |
 | `PARTNER_ID` | supplied ID or store code | `X-Partner-Id` on every shop call, plus `?partner={PARTNER_ID}` on product/range/shipping/payment-method/checkout calls |
+| `PARTNER_CHECKOUT_KEY` | `sk_fika_live_…` | **Server-side only** for optional hosted checkout; sent as `X-Partner-Checkout-Key`. Never expose in browser/mobile storefront code |
 | `DEFAULT_COUNTRY_CODE` | `TZ` | Fallback ISO-2 for addresses |
 
 Frameworks expose public environment values differently (for example `NEXT_PUBLIC_*`, `VITE_*`, or `EXPO_PUBLIC_*`). Do not put an OIDC client secret in a browser or mobile bundle.

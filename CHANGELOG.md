@@ -8,6 +8,7 @@
 - Added hosted fixtures (`hosted-session-create-request`, `hosted-session`, `hosted-session-resolve`, `hosted-checkout-submit-request`, `hosted-payment-status`, `hosted-webhook-async-payment-succeeded`), [docs/examples/hosted-checkout.ts](docs/examples/hosted-checkout.ts), and curl scripts `hosted-checkout-create.sh` / `hosted-checkout-verify.sh`.
 - Updated SKILL.md, README, INTEGRATION.md (§6b), ENDPOINTS.md, AUTH-SCREENS.md, ERRORS.md, PRODUCTION.md, CHECKLIST.md, GLOSSARY.md, OUT-OF-SCOPE.md, reference-client-map.md, status-map.json, and fixture tests for hosted checkout.
 - Hosted capability links use the `?token=` query parameter (not a URL fragment) and are copyable/shareable secrets; hosted browser responses omit `url`, `client_reference_id`, and `metadata`.
+- Added checkout key issuance and management guidance: partner staff can create/list/rotate/revoke `X-Partner-Checkout-Key` in FikaShop Admin (Settings → Security → API keys) or FikaShop Mobile (Settings → Developer → API keys for staff/superuser accounts), with the raw key shown once and allowed HTTPS return origins set at creation/rotation. Documented the staff management endpoints, operator CLI fallback, and refreshed hosted-checkout examples, checklists, troubleshooting, auth screens, endpoints, production notes and OpenAPI storefront allowlist/snapshot.
 
 ### Synced 2026-12-15
 

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Create a hosted checkout session from the partner server.
 # Requires the shopper's existing SESSION_ID with an open partner basket and a
-# server-side PARTNER_CHECKOUT_KEY issued by FikaShop.
+# server-side PARTNER_CHECKOUT_KEY created in FikaShop Admin/Mobile → API keys
+# (shown once) or issued by your FikaShop operator.
 set -euo pipefail
 
 API_BASE="${API_BASE:-https://api.fikashop.app}"
 PARTNER_ID="${PARTNER_ID:?Set PARTNER_ID supplied for your store}"
 SESSION_ID="${SESSION_ID:?Set the persistent SESSION_ID used for the basket}"
-PARTNER_CHECKOUT_KEY="${PARTNER_CHECKOUT_KEY:?Set the server-side hosted-checkout key}"
+PARTNER_CHECKOUT_KEY="${PARTNER_CHECKOUT_KEY:?Set the server-side hosted-checkout key from FikaShop Admin/Mobile API keys}"
 SUCCESS_URL="${SUCCESS_URL:?Set an allowed HTTPS success URL}"
 CANCEL_URL="${CANCEL_URL:?Set an allowed HTTPS cancel URL}"
 IDEMPOTENCY_KEY="${IDEMPOTENCY_KEY:-$(python3 -c 'import uuid; print(uuid.uuid4())')}"

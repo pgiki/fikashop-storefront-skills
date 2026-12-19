@@ -79,10 +79,12 @@ The payment process endpoint does not promise idempotent retries. If the network
 | HTTP | Cause | Action |
 |------|-------|--------|
 | `400` | Invalid session create payload: return URL origin/fragment/placeholders, `expires_in` outside 900–86400, metadata/customer validation | Fix payload; do not retry unchanged |
-| `401` | Missing/invalid `X-Partner-Checkout-Key` or expired/tampered/revoked `X-Hosted-Checkout-Token` | Check server key; restart checkout if capability expired |
+| `401` | Missing/invalid `X-Partner-Checkout-Key` or expired/tampered/revoked `X-Hosted-Checkout-Token` | Check server key; if the key was revoked or lost, create/rotate a replacement in FikaShop Admin/Mobile → API keys (or via the FikaShop operator) and update the server secret; restart checkout if capability expired |
 | `404` | Hosted session unknown or owned by another partner | Treat as not found; do not fulfill |
 | `409` | Partner/basket mismatch, conflicting submit basket, inactive/expired idempotent session, or idempotency reuse with different inputs | Rebuild basket/session or use a new `Idempotency-Key`; show API `detail` |
 | `503` | Hosted checkout not configured (`HOSTED_CHECKOUT_BASE_URL` missing/invalid) | API operator must configure hosted storefront base URL |
+
+Checkout key management errors (`/shop/api/partner-checkout/...`, called by FikaShop Admin/Mobile with a staff Bearer token): `400` invalid mode/name/allowed origin, or live key for an inactive partner; `401` missing/invalid staff Bearer; `403` account is not partner staff for that partner; `404` credential not found or not owned by a partner the caller can manage.
 
 See [HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md#8-error-reference).
 

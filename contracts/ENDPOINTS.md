@@ -77,6 +77,20 @@ Partner-server routes authenticate with `X-Partner-Checkout-Key` (plus the platf
 
 Hosted checkout webhooks (partner server): `checkout.session.created`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`.
 
+### Partner checkout key management (FikaShop Admin/Mobile, staff bearer)
+
+Partner staff and platform superusers manage hosted-checkout keys in FikaShop Admin (Settings → Security → API keys) or FikaShop Mobile (Settings → Developer → API keys for staff/superuser accounts). The underlying management routes use normal OIDC bearer/session auth and `Partner.has_staff_access`:
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | `/shop/api/partner-checkout/partners/` | Staff Bearer | Partners whose checkout keys the caller may manage |
+| GET | `/shop/api/partner-checkout/credentials/?partner=<id\|code>` | Staff Bearer | List key metadata (never returns secrets) |
+| POST | `/shop/api/partner-checkout/credentials/` | Staff Bearer | Create key (`partner`, `name`, `mode`, `allowed_origins`); raw `key` returned once |
+| POST | `/shop/api/partner-checkout/credentials/{id}/revoke/` | Staff Bearer | Revoke a key immediately |
+| POST | `/shop/api/partner-checkout/credentials/{id}/rotate/` | Staff Bearer | Atomically replace and revoke the old key; new raw `key` returned once |
+
+These management routes are for the FikaShop Admin/Mobile UI—not storefront clients—and reject `X-Partner-Checkout-Key`. Storefront backends only consume the issued key as a server-side secret ([HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md#obtaining-and-managing-the-partner-checkout-key)).
+
 ### OIDC issuer (separate host)
 
 Use the issuer supplied for your integration. The FikaChu reference issuer is `https://oidc.fikachu.com`.

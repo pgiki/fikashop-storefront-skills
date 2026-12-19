@@ -1,4 +1,4 @@
-<!-- synced from fikashop-api/docs/storefront-integration.md @ 269d53dde829b5a7ecb12bc373860477f2a5e3a3+dirty — run scripts/sync-integration-doc.sh to refresh -->
+<!-- synced from fikashop-api/docs/storefront-integration.md @ 49b26d1e846ba3c237464cb5c9c95851aff886b1 — run scripts/sync-integration-doc.sh to refresh -->
 
 # Fikashop API — Third-Party Storefront Integration Guide
 

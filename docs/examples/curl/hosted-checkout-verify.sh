@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Retrieve a hosted checkout session from the partner server before fulfillment.
 # Fulfill only when payment_status is "paid" and amounts/reference match.
+# PARTNER_CHECKOUT_KEY is the server-side key created in FikaShop Admin/Mobile
+# → API keys (shown once) or issued by your FikaShop operator.
 set -euo pipefail
 
 API_BASE="${API_BASE:-https://api.fikashop.app}"

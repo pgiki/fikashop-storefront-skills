@@ -4,7 +4,7 @@ This skill covers the **customer shopping journey** for one store: catalog, cart
 
 | Topic | Notes |
 | ----- | ----- |
-| Store onboarding and admin APIs | The organization providing your integration supplies the API host and `{PARTNER_ID}`. `/shop/api/admin/` is for authorized staff, not customer storefronts. |
+| Store onboarding and admin APIs | The organization providing your integration supplies the API host and `{PARTNER_ID}`. `/shop/api/admin/` is for authorized staff, not customer storefronts. Partner checkout keys are issued/managed by partner staff in FikaShop Admin/Mobile → API keys (or by the FikaShop operator); storefront backends only consume the key as a server-side secret ([HOSTED-CHECKOUT.md](HOSTED-CHECKOUT.md#obtaining-and-managing-the-partner-checkout-key)). |
 | Product group **management** | Create/edit ranges, pin products, images: `/shop/api/admin/ranges/` (staff). Customer browse of public groups is in scope — [CATALOG.md](CATALOG.md) |
 | Voucher / offer **management** | Create codes and offers: `/shop/api/admin/vouchers/`, `/shop/api/admin/offers/` (staff). Applying a code at checkout is in scope — [INTEGRATION.md §3](INTEGRATION.md#voucher-promo-code) |
 | Marketplace partner discovery | Optional `GET /partners/` — not required for branded single-store sites ([CATALOG.md](CATALOG.md)) |
