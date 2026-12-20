@@ -32,5 +32,8 @@ jobs:
       - name: Check documentation links
         run: npm run check:links
 
+      - name: Check skill frontmatter
+        run: npm run check:skill
+
       - name: Typecheck examples
         run: npm run typecheck:examples

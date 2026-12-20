@@ -6,6 +6,7 @@
     "test": "vitest run",
     "typecheck:examples": "tsc -p tsconfig.examples.json --noEmit",
     "check:links": "node scripts/check-links.mjs && vitest run tests/links.test.ts",
+    "check:skill": "node scripts/check-skill.mjs",
     "sync:openapi": "node scripts/check-openapi-drift.mjs --write",
     "check:openapi": "node scripts/check-openapi-drift.mjs",
     "check:guide-sync": "bash scripts/check-guide-sync.sh",
