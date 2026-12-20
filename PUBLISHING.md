@@ -1,16 +1,18 @@
 # Publishing
 
-This repository is a **Cursor Agent Skill** and integrator documentation pack. It does not ship an npm or PyPI package.
+This repository is an **Agent Skill** (open Agent Skills format: a folder containing `SKILL.md`) and integrator documentation pack, compatible with Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and other Agent Skills-compatible agents. It does not ship an npm or PyPI package.
 
 ## Clone and install
+
+Clone the repository, then link (or copy) the folder into your agent's skills directory — `~/.claude/skills/` (Claude Code), `~/.cursor/skills/` (Cursor), or `~/.agents/skills/` (Codex, Gemini CLI, OpenCode, …); use the project-level equivalents (`.claude/skills/`, `.cursor/skills/`, `.agents/skills/`) to scope it to one project:
 
 ```bash
 git clone <storefront-skills-repo-url> fikashop-storefront-skills
 cd fikashop-storefront-skills
-ln -sf "$(pwd)" ~/.cursor/skills/fikashop-storefront-skills
+ln -sf "$(pwd)" ~/.claude/skills/fikashop-storefront-skills   # example: Claude Code user-level
 ```
 
-In Cursor, reference `@fikashop-storefront-skills` or `@fikashop-storefront-skills/SKILL.md`.
+Then invoke the `fikashop-storefront-skills` skill in your agent (e.g. Claude Code `/fikashop-storefront-skills`, Cursor `@fikashop-storefront-skills`, or reference `SKILL.md` directly).
 
 ## Relationship to fikashop-api
 

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed — contract audit vs fikashop-api
+
+- Documented the product-list category scope filter `?categories__id__in=1,2,3` (selected categories plus descendants, scoped server-side; invalid/empty lists return an empty page) in [CATALOG.md](contracts/CATALOG.md).
+- Aligned checkout required-field guidance with the API: `shipping_method_code`/`shipping_address` are optional for non-shipping baskets (default `no-shipping-required`, partial addresses ignored) and required for shipping baskets unless `user_address` applies — updated [INTEGRATION.md](contracts/INTEGRATION.md) §5 and [HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md).
+
+### Changed — agent- and stack-neutral skill
+
+- The skill is no longer framed as Cursor-only: `SKILL.md`, README, PUBLISHING, and CONTRIBUTING now describe the open Agent Skills format with install instructions for Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and other compatible agents (user- and project-level skills directories).
+- Stack-neutral framing: the HTTP/JSON contract is canonical; TypeScript and curl examples are labelled as reference implementations that can be re-implemented in any language/framework.
+
 ### Added — hosted checkout
 
 - Added [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md): optional partner-server hosted checkout flow — basket preparation with the shopper's `Session-Id`, `POST /shop/api/checkout/sessions/` with `X-Partner-Checkout-Key`, redirect to `session.url` (`?token=…`), capability-scoped hosted-page endpoints (`X-Hosted-Checkout-Token`), return URL placeholder/appended-param outcomes, server-side verification (`payment_status: "paid"`), expiry, and signed `checkout.session.*` webhooks.

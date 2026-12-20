@@ -300,8 +300,8 @@ Fixture: [checkout-request-by-id.json](fixtures/checkout-request-by-id.json) (`u
 | Field | Required | Notes |
 |-------|----------|-------|
 | `basket` | Yes | Basket id (integer) from `GET /basket/` or `basket_id` from `start-session` |
-| `shipping_method_code` | Yes | From shipping-methods; `no-shipping-required` when applicable |
-| `shipping_address` | Usually | ISO-2 country, `location` for delivery; **omit when `user_address` is set** and the saved row is complete |
+| `shipping_method_code` | Conditional | From shipping-methods; `no-shipping-required` when applicable. Optional for non-shipping baskets — omitted/blank/`null` defaults to `no-shipping-required` |
+| `shipping_address` | Conditional | ISO-2 country, `location` for delivery. **Required** when the basket requires shipping unless `user_address` is set; **omit when `user_address` is set** and the saved row is complete. For non-shipping baskets it is optional — a missing/`null`/empty/partial address is ignored (a valid supplied address is still stored) |
 | `payment` | Yes | See below |
 | `user_address` | No | Saved address id — API copies shipping fields when `shipping_address` is omitted; send both to overlay checkout-time edits (`notes`, `location`, etc.) |
 | `guest_email` | Guest only | When anon checkout enabled |

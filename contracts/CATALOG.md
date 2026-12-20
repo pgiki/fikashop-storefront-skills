@@ -13,6 +13,7 @@ Product discovery for single-partner storefronts. Full examples: [docs/storefron
 | `partner` | `{PARTNER_ID}` | **Required** on list calls: only products with a priced, in-stock record for this partner are returned |
 | `is_public` | `true` | Public catalog only |
 | `categories__id` | `10` | Filter by category id |
+| `categories__id__in` | `10,11,12` | Scope to a comma-separated set of category ids — server-side this matches products in the selected categories **plus their descendants**, so a parent category pill includes child-category items. A list with no valid positive ids returns an empty page (`200`, `count: 0`) |
 | `range` | `7` or `lunch-specials` | Public product collection ID or slug; requires partner scope |
 
 Send `X-Partner-Id` on every shop call, **and** `?partner={PARTNER_ID}` on `/products/` and `/ranges/` list calls. The header alone does **not** filter the product list — without the query parameter you get the unscoped public catalogue across all stores. Unknown partner values return an empty list (`200`, `count: 0`), never the global catalogue.

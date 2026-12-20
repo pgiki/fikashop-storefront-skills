@@ -13,6 +13,8 @@ description: >-
 
 Build a **single-partner** storefront against `fikashop-api`: browse products → cart → shipping → checkout → pay → order confirmation.
 
+**Agent- and stack-neutral:** this skill uses the open Agent Skills format (a folder with `SKILL.md`) and works in any compatible coding agent (Claude Code, Cursor, Codex, Gemini CLI, OpenCode, …) — install it into your agent's skills directory (see the repo README) and invoke the `fikashop-storefront-skills` skill. The contract is plain HTTP + JSON: implement it in whatever language/framework your storefront uses. The TypeScript and curl files under `docs/examples/` are reference implementations, not requirements.
+
 **Canonical guide:** [docs/storefront-integration.md](docs/storefront-integration.md) — full payloads and edge cases.
 
 **Fast path:** [contracts/INTEGRATION.md](contracts/INTEGRATION.md) — bootstrap through orders.

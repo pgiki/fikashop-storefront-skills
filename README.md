@@ -1,12 +1,12 @@
 # fikashop-storefront-skills
 
-Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout (including optional FikaShop-hosted checkout), payment capture, orders, and digital downloads.
+Agent Skill for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout (including optional FikaShop-hosted checkout), payment capture, orders, and digital downloads. The skill uses the open Agent Skills format (`SKILL.md` with `name`/`description` frontmatter), so it works in any compatible coding agent — Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and others. The contract is plain HTTP + JSON and can be implemented in any language or framework; the TypeScript/curl examples are reference implementations, not requirements.
 
 **Single-partner scope:** use the store ID or code supplied for your integration. FikaChu provisions the store and provides the API host, partner identifier, and (if sign-in is needed) OIDC client details.
 
 | Path | What |
 |------|------|
-| [SKILL.md](SKILL.md) | Cursor agent skill — use `@fikashop-storefront-skills` |
+| [SKILL.md](SKILL.md) | Agent skill definition — invoke as `fikashop-storefront-skills` |
 | [docs/storefront-integration.md](docs/storefront-integration.md) | Full integrator guide (canonical, self-contained) |
 | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) | Prerequisites and first API call |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common integration failures |
@@ -25,27 +25,36 @@ Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with *
 | [docs/examples/](docs/examples/) | TypeScript and curl patterns |
 | [CHANGELOG.md](CHANGELOG.md) | Contract and doc changes |
 
-## Install as a Cursor skill
+## Install in your coding agent
 
-Clone the repository URL you were given, then link it:
+This pack follows the open Agent Skills format: a folder containing `SKILL.md`. Clone the repository URL you were given, then link (or copy) the folder into your agent's skills directory:
+
+| Agent | User-level skills dir | Project-level skills dir |
+|-------|-----------------------|--------------------------|
+| Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| Cursor | `~/.cursor/skills/` | `.cursor/skills/` |
+| Codex, Gemini CLI, OpenCode, other Agent Skills-compatible agents | `~/.agents/skills/` | `.agents/skills/` |
 
 ```bash
 git clone <storefront-skills-repo-url> fikashop-storefront-skills
-ln -sf "$(pwd)/fikashop-storefront-skills" ~/.cursor/skills/fikashop-storefront-skills
+# Claude Code (user-level example — swap in your agent's directory from the table):
+ln -sf "$(pwd)/fikashop-storefront-skills" ~/.claude/skills/fikashop-storefront-skills
 ```
 
-Or link it into any project that should use it:
+Or link it into any project that should use it (adjust the target directory per the table):
 
 ```bash
-ln -sf /path/to/fikashop-storefront-skills .cursor/skills/fikashop-storefront-skills
+ln -sf /path/to/fikashop-storefront-skills .claude/skills/fikashop-storefront-skills
 ```
+
+Then invoke the `fikashop-storefront-skills` skill in your agent (e.g. Claude Code `/fikashop-storefront-skills`, Cursor `@fikashop-storefront-skills`).
 
 ## For humans vs agents
 
 | Audience | Start here |
 |----------|------------|
 | Developers | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
-| Coding agents | [SKILL.md](SKILL.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
+| Coding agents (Claude Code, Cursor, Codex, Gemini CLI, OpenCode, …) | [SKILL.md](SKILL.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
 
 ## Prerequisites
 

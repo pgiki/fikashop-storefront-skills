@@ -29,14 +29,16 @@ When fikashop-api storefront behavior changes:
 
 Do **not** add markdown links to `fikashop-mobile`, `fikashop-api`, or `fikashop-payments-skills` on GitHub. Use [docs/reference-client-map.md](docs/reference-client-map.md) and inline behaviors instead.
 
-## Cursor skill symlink
+## Agent skill install (local development)
 
-After changing `SKILL.md` or contracts:
+After changing `SKILL.md` or contracts, link this repo into your agent's skills directory (user-level paths shown; swap in `~/.cursor/skills/` for Cursor or `~/.agents/skills/` for Codex/Gemini CLI/OpenCode):
 
 ```bash
-ln -sf "$(pwd)" ~/.cursor/skills/fikashop-storefront-skills
-# Monorepo: from fikashop root
+ln -sf "$(pwd)" ~/.claude/skills/fikashop-storefront-skills
+# Monorepo: from fikashop root (project-level, per agent)
+ln -sf "$(pwd)/fikashop-storefront-skills" .claude/skills/fikashop-storefront-skills
 ln -sf "$(pwd)/fikashop-storefront-skills" .cursor/skills/fikashop-storefront-skills
+ln -sf "$(pwd)/fikashop-storefront-skills" .agents/skills/fikashop-storefront-skills
 ```
 
 ## CI

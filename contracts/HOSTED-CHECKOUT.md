@@ -232,6 +232,7 @@ Content-Type: application/json
 ```
 
 - Submitted `basket` must match the session basket (or be omitted); a conflicting basket returns `409`. The server overwrites the basket with the session's basket.
+- For baskets that do not require shipping (digital products, subscriptions, services), `shipping_method_code` and `shipping_address` are optional and may be omitted or sent as `null`; the order is placed with `no-shipping-required` and no shipping address. For physical baskets, send both (or `user_address` when a saved address applies).
 - Replaying submit while a non-declined order exists returns that order instead of creating a duplicate.
 - A declined-payment order stays linked to the session and can be retried through the same route.
 - Success returns the order (`200`) with `id`, `number`, `currency`, totals, `status`, and `payments[]`; the first successful linkage emits `checkout.session.completed`.
