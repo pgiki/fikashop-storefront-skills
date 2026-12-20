@@ -12,6 +12,13 @@
 - The skill is no longer framed as Cursor-only: `SKILL.md`, README, PUBLISHING, and CONTRIBUTING now describe the open Agent Skills format with install instructions for Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and other compatible agents (user- and project-level skills directories).
 - Stack-neutral framing: the HTTP/JSON contract is canonical; TypeScript and curl examples are labelled as reference implementations that can be re-implemented in any language/framework.
 
+### Added — agent-agnostic loading
+
+- Tool-neutral skill packaging: tracked root `AGENTS.md` (canonical pointer, authority order, stop rule, secret-handling hard rules) with thin `CLAUDE.md`, `GEMINI.md`, and `.github/copilot-instructions.md` pointers; `docs/AGENT-SETUP.md` maps each tool's skill directories (checked 2026-12-20) and documents the no-install alternative; `llms.txt` indexes the pack for non-skill-aware agents.
+- Added `scripts/install-agent.mjs`: cross-platform installer (`--tool claude-code|codex|cursor|copilot|opencode|gemini|agents|all`, `--scope user|project`, `--mode link|copy`, `--dry-run`, `--force`) replacing Unix-only Cursor symlink instructions in README/`PUBLISHING.md`/`CONTRIBUTING.md`.
+- Added `scripts/check-skill.mjs` (`npm run check:skill`, CI step) validating portable `SKILL.md` frontmatter: spec-shaped `name` matching the installed folder, `description` stating when to use and when not to use the skill, and no tool-specific fields in the canonical file.
+- `SKILL.md` gained an explicit authority order (deployment values/live API > live OpenAPI > pinned subset/contracts > canonical guide > examples/fixtures) and a stop rule against invented endpoints/credentials.
+
 ### Added — hosted checkout
 
 - Added [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md): optional partner-server hosted checkout flow — basket preparation with the shopper's `Session-Id`, `POST /shop/api/checkout/sessions/` with `X-Partner-Checkout-Key`, redirect to `session.url` (`?token=…`), capability-scoped hosted-page endpoints (`X-Hosted-Checkout-Token`), return URL placeholder/appended-param outcomes, server-side verification (`payment_status: "paid"`), expiry, and signed `checkout.session.*` webhooks.

@@ -1,6 +1,6 @@
 # Publishing
 
-This repository is an **Agent Skill** (open Agent Skills format: a folder containing `SKILL.md`) and integrator documentation pack, compatible with Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and other Agent Skills-compatible agents. It does not ship an npm or PyPI package.
+This repository is an **Agent Skill** (open Agent Skills format: a folder containing `SKILL.md`, tool-neutral) and integrator documentation pack, compatible with Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and other Agent Skills-compatible agents. It does not ship an npm or PyPI package.
 
 ## Clone and install
 
@@ -10,9 +10,11 @@ Clone the repository, then link (or copy) the folder into your agent's skills di
 git clone <storefront-skills-repo-url> fikashop-storefront-skills
 cd fikashop-storefront-skills
 ln -sf "$(pwd)" ~/.claude/skills/fikashop-storefront-skills   # example: Claude Code user-level
+node scripts/install-agent.mjs --tool all --dry-run   # preview each tool's skill directory
+node scripts/install-agent.mjs --tool cursor          # install for Cursor (or codex, claude-code, copilot, opencode, gemini)
 ```
 
-Then invoke the `fikashop-storefront-skills` skill in your agent (e.g. Claude Code `/fikashop-storefront-skills`, Cursor `@fikashop-storefront-skills`, or reference `SKILL.md` directly).
+Per-tool locations, user vs project scope, and the no-install alternative are in [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). Then invoke the `fikashop-storefront-skills` skill in your agent (e.g. Claude Code `/fikashop-storefront-skills`, Cursor `@fikashop-storefront-skills`, or reference `SKILL.md` directly); other tools route to the skill by name/description once installed.
 
 ## Relationship to fikashop-api
 
@@ -36,12 +38,12 @@ This skill pack must not link to private monorepo repos (`fikashop-mobile`, `fik
 - [contracts/](contracts/) and [docs/examples/](docs/examples/)
 - Live API OpenAPI at `{API_BASE}/docs/`
 
-Run `npm run check:contract-drift`, `npm test`, `npm run typecheck:examples`, and `npm run check:links` before publishing.
+Run `npm run check:contract-drift`, `npm test`, `npm run typecheck:examples`, `npm run check:links`, and `npm run check:skill` before publishing.
 
 ## GitHub release checklist
 
 - [ ] `docs/storefront-integration.md` synced from fikashop-api
 - [ ] OpenAPI snapshot matches allowlist and docs
-- [ ] `npm test`, typecheck, contract drift and link checks pass
+- [ ] `npm test`, typecheck, contract drift, link and skill-frontmatter checks pass
 - [ ] [SKILL.md](SKILL.md) and [contracts/CHECKLIST.md](contracts/CHECKLIST.md) reflect current API
 - [ ] No links to private monorepo GitHub URLs
