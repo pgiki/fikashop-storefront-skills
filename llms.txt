@@ -1,0 +1,49 @@
+# fikashop-storefront-skills
+
+> Agent skill pack and integrator documentation for building custom
+> storefronts (web or mobile) against fikashop-api: catalog, Session-Id
+> basket, shipping, checkout (including optional partner-server hosted
+> checkout), payment capture, orders, receipts, and digital downloads.
+> Single-partner scope — use the store ID/code and API host supplied for
+> your integration; no demo credentials are included.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): always-loaded agent instructions, authority order, hard rules
+- [SKILL.md](SKILL.md): skill entry point — headers, customer journey, workflow routing, pitfalls
+- [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md): loading this pack in Claude Code, Codex, Cursor, Copilot, OpenCode, Gemini CLI
+- [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md): prerequisites and first API call
+- [README.md](README.md): overview and quick start
+
+## Contracts (fast path first)
+
+- [contracts/INTEGRATION.md](contracts/INTEGRATION.md): bootstrap → catalog → basket → shipping → checkout → payment → orders
+- [contracts/CATALOG.md](contracts/CATALOG.md): catalog query params, modifiers, product groups (ranges)
+- [contracts/PAYMENT-FIELDS.md](contracts/PAYMENT-FIELDS.md): checkout/capture `input_fields`
+- [contracts/HOSTED-CHECKOUT.md](contracts/HOSTED-CHECKOUT.md): optional hosted checkout sessions, capability endpoints, webhooks
+- [contracts/ORDERS.md](contracts/ORDERS.md): order history, receipt, claim/cancel, resume payment
+- [contracts/DIGITAL-ASSETS.md](contracts/DIGITAL-ASSETS.md): digital downloads
+- [contracts/AUTH-SCREENS.md](contracts/AUTH-SCREENS.md): required headers per screen
+- [contracts/ENDPOINTS.md](contracts/ENDPOINTS.md): endpoint quick reference
+- [contracts/ERRORS.md](contracts/ERRORS.md): error shapes and meanings
+- [contracts/GLOSSARY.md](contracts/GLOSSARY.md): API terms in plain language
+- [contracts/CHECKLIST.md](contracts/CHECKLIST.md): go-live QA checklist
+- [contracts/PRODUCTION.md](contracts/PRODUCTION.md): production considerations
+- [contracts/OUT-OF-SCOPE.md](contracts/OUT-OF-SCOPE.md): what this pack does not cover
+- [contracts/openapi-storefront.yaml](contracts/openapi-storefront.yaml): pinned OpenAPI subset checked against the allowlist
+- [contracts/status-map.json](contracts/status-map.json): order/payment status groupings
+- [contracts/fixtures/README.md](contracts/fixtures/README.md): index of example JSON payloads
+
+## Canonical guide and troubleshooting
+
+- [docs/storefront-integration.md](docs/storefront-integration.md): full integrator guide (canonical, self-contained)
+- [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md): common integration failures
+- [docs/reference-client-map.md](docs/reference-client-map.md): screen-to-API map from the reference client
+
+## Examples
+
+- [docs/examples/client-setup.ts](docs/examples/client-setup.ts): HTTP client, Session-Id persistence, partner scoping
+- [docs/examples/checkout-flow.ts](docs/examples/checkout-flow.ts): signed-in checkout and payment capture flow
+- [docs/examples/guest-checkout.ts](docs/examples/guest-checkout.ts): guest checkout pattern
+- [docs/examples/hosted-checkout.ts](docs/examples/hosted-checkout.ts): partner-server hosted checkout pattern
+- [docs/examples/curl/README.md](docs/examples/curl/README.md): curl scripts for every phase

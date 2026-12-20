@@ -1,16 +1,17 @@
 # Publishing
 
-This repository is a **Cursor Agent Skill** and integrator documentation pack. It does not ship an npm or PyPI package.
+This repository is a **coding-agent skill pack** (Agent Skills format, tool-neutral) and integrator documentation pack. It does not ship an npm or PyPI package.
 
 ## Clone and install
 
 ```bash
 git clone <storefront-skills-repo-url> fikashop-storefront-skills
 cd fikashop-storefront-skills
-ln -sf "$(pwd)" ~/.cursor/skills/fikashop-storefront-skills
+node scripts/install-agent.mjs --tool all --dry-run   # preview each tool's skill directory
+node scripts/install-agent.mjs --tool cursor          # install for Cursor (or codex, claude-code, copilot, opencode, gemini)
 ```
 
-In Cursor, reference `@fikashop-storefront-skills` or `@fikashop-storefront-skills/SKILL.md`.
+Per-tool locations, user vs project scope, and the no-install alternative are in [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). In Cursor you can then reference `@fikashop-storefront-skills`; other tools route to the skill by name/description once installed.
 
 ## Relationship to fikashop-api
 
@@ -34,12 +35,12 @@ This skill pack must not link to private monorepo repos (`fikashop-mobile`, `fik
 - [contracts/](contracts/) and [docs/examples/](docs/examples/)
 - Live API OpenAPI at `{API_BASE}/docs/`
 
-Run `npm run check:contract-drift`, `npm test`, `npm run typecheck:examples`, and `npm run check:links` before publishing.
+Run `npm run check:contract-drift`, `npm test`, `npm run typecheck:examples`, `npm run check:links`, and `npm run check:skill` before publishing.
 
 ## GitHub release checklist
 
 - [ ] `docs/storefront-integration.md` synced from fikashop-api
 - [ ] OpenAPI snapshot matches allowlist and docs
-- [ ] `npm test`, typecheck, contract drift and link checks pass
+- [ ] `npm test`, typecheck, contract drift, link and skill-frontmatter checks pass
 - [ ] [SKILL.md](SKILL.md) and [contracts/CHECKLIST.md](contracts/CHECKLIST.md) reflect current API
 - [ ] No links to private monorepo GitHub URLs

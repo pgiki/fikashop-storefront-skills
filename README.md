@@ -1,12 +1,14 @@
 # fikashop-storefront-skills
 
-Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout (including optional FikaShop-hosted checkout), payment capture, orders, and digital downloads.
+Agent skill pack for coding agents (Cursor, Claude Code, Codex, Copilot, OpenCode, Gemini CLI, and others) for integrating **custom storefronts** (web or mobile) with **fikashop-api**: catalog, `Session-Id` basket, shipping, checkout (including optional FikaShop-hosted checkout), payment capture, orders, and digital downloads.
 
 **Single-partner scope:** use the store ID or code supplied for your integration. FikaChu provisions the store and provides the API host, partner identifier, and (if sign-in is needed) OIDC client details.
 
 | Path | What |
 |------|------|
-| [SKILL.md](SKILL.md) | Cursor agent skill — use `@fikashop-storefront-skills` |
+| [SKILL.md](SKILL.md) | Coding-agent skill (Agent Skills format) — tool-specific loading in [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) |
+| [AGENTS.md](AGENTS.md) | Always-loaded agent instructions pointer (canonical; `CLAUDE.md`/`GEMINI.md`/`.github/copilot-instructions.md` point here) |
+| [llms.txt](llms.txt) | Plain index for non-skill-aware agents/RAG |
 | [docs/storefront-integration.md](docs/storefront-integration.md) | Full integrator guide (canonical, self-contained) |
 | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) | Prerequisites and first API call |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Common integration failures |
@@ -25,27 +27,35 @@ Cursor Agent Skill for integrating **custom storefronts** (web or mobile) with *
 | [docs/examples/](docs/examples/) | TypeScript and curl patterns |
 | [CHANGELOG.md](CHANGELOG.md) | Contract and doc changes |
 
-## Install as a Cursor skill
+## Install for your coding agent
 
-Clone the repository URL you were given, then link it:
+Clone the repository URL you were given, then install it with the bundled
+cross-platform installer (Node.js, no dependencies). It links or copies the
+whole pack into your tool's skill directory, for you personally or for one
+project:
 
 ```bash
 git clone <storefront-skills-repo-url> fikashop-storefront-skills
-ln -sf "$(pwd)/fikashop-storefront-skills" ~/.cursor/skills/fikashop-storefront-skills
+cd fikashop-storefront-skills
+node scripts/install-agent.mjs --tool claude-code            # user scope: ~/.claude/skills/
+node scripts/install-agent.mjs --tool codex                 # user scope: ~/.agents/skills/
+node scripts/install-agent.mjs --tool cursor --scope project --target /path/to/your-storefront
+node scripts/install-agent.mjs --tool all --dry-run         # preview every tool's location
 ```
 
-Or link it into any project that should use it:
-
-```bash
-ln -sf /path/to/fikashop-storefront-skills .cursor/skills/fikashop-storefront-skills
-```
+Per-tool directories (Cursor, Copilot, OpenCode, Gemini CLI, generic
+`~/.agents/skills/`), project vs user scope, and a no-install
+"clone and point your agent at it" alternative are documented in
+[docs/AGENT-SETUP.md](docs/AGENT-SETUP.md). Then reference the skill by name
+in your tool (for example `@fikashop-storefront-skills` in Cursor) or just
+start a task — agents route to it by its description.
 
 ## For humans vs agents
 
 | Audience | Start here |
 |----------|------------|
 | Developers | [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
-| Coding agents | [SKILL.md](SKILL.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) |
+| Coding agents | [AGENTS.md](AGENTS.md) → [SKILL.md](SKILL.md) → [contracts/INTEGRATION.md](contracts/INTEGRATION.md) (per-tool loading: [docs/AGENT-SETUP.md](docs/AGENT-SETUP.md)) |
 
 ## Prerequisites
 

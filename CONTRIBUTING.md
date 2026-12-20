@@ -23,25 +23,32 @@ When fikashop-api storefront behavior changes:
 4. Add or update fixtures in [contracts/fixtures/](contracts/fixtures/) — keep `npm test` green
 5. Update [SKILL.md](SKILL.md) and [CHANGELOG.md](CHANGELOG.md)
 6. With the sibling API checkout available, run `npm run sync:openapi` to refresh the allowlisted OpenAPI snapshot.
-7. Run `npm run check:contract-drift`, `npm test`, `npm run typecheck:examples`, and `npm run check:links`.
+7. Run `npm run check:contract-drift`, `npm test`, `npm run typecheck:examples`, `npm run check:links`, and `npm run check:skill`.
 
 ## Link policy
 
 Do **not** add markdown links to `fikashop-mobile`, `fikashop-api`, or `fikashop-payments-skills` on GitHub. Use [docs/reference-client-map.md](docs/reference-client-map.md) and inline behaviors instead.
 
-## Cursor skill symlink
+## Agent adapters and skill installation
 
-After changing `SKILL.md` or contracts:
+`SKILL.md` is the single canonical skill; keep its frontmatter within the
+portable subset (`npm run check:skill` enforces this). Tool-specific entry
+points are thin pointers only — `CLAUDE.md`, `GEMINI.md`, and
+`.github/copilot-instructions.md` point at `AGENTS.md`; do not duplicate
+API prose into them. Per-tool discovery/install locations live in
+[docs/AGENT-SETUP.md](docs/AGENT-SETUP.md) and are implemented by
+`scripts/install-agent.mjs`; update both together when a tool moves its
+skill directory.
+
+After changing `SKILL.md` or contracts, refresh your local install:
 
 ```bash
-ln -sf "$(pwd)" ~/.cursor/skills/fikashop-storefront-skills
-# Monorepo: from fikashop root
-ln -sf "$(pwd)/fikashop-storefront-skills" .cursor/skills/fikashop-storefront-skills
+node scripts/install-agent.mjs --tool cursor --force   # or codex / claude-code / all
 ```
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) validates fixtures, the pinned storefront OpenAPI contract, TypeScript examples, and public-doc link policy on push/PR to `main`. For a live source comparison, run `npm run check:contract-drift` with `fikashop-api` checked out beside this repo or set `FIKASHOP_API_DOC` and `FIKASHOP_OPENAPI`.
+GitHub Actions (`.github/workflows/ci.yml`) validates fixtures, the pinned storefront OpenAPI contract, TypeScript examples, public-doc link policy, and portable `SKILL.md` frontmatter on push/PR to `main`. For a live source comparison, run `npm run check:contract-drift` with `fikashop-api` checked out beside this repo or set `FIKASHOP_API_DOC` and `FIKASHOP_OPENAPI`.
 
 ## Publishing
 
