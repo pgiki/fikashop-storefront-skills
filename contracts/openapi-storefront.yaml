@@ -1518,8 +1518,15 @@ paths:
       description: |-
         Checkout and begin collecting payment.
 
-        POST(basket, shipping_address, wfrs_source_account,
-             [total, shipping_method_code, shipping_charge, billing_address]):
+        POST(basket, payment,
+             [total, shipping_method_code, shipping_charge,
+              shipping_address, billing_address, user_address]):
+
+        ``shipping_address`` and ``shipping_method_code`` are optional when the
+        basket does not require shipping: a non-shipping basket is charged with
+        ``NoShippingRequired`` and accepts a missing/null/partial address. Baskets
+        that require shipping still need a shipping address (or ``user_address``).
+
         {
             "basket": 1,
             "guest_email": "foo@example.com",
@@ -2843,11 +2850,16 @@ components:
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         shipping_method_code:
           type: string
+          nullable: true
+          description: Shipping method code. Optional when the basket does not require shipping; omitted/blank/null resolves to no-shipping-required.
         shipping_charge:
           type: object
           additionalProperties: {}
         shipping_address:
-          $ref: "#/components/schemas/InlineShippingAddress"
+          allOf:
+            - $ref: "#/components/schemas/InlineShippingAddress"
+          nullable: true
+          description: Inline shipping address. Required for baskets that require shipping unless user_address is supplied; optional (and ignored when partial/invalid) for non-shipping baskets.
         billing_address:
           $ref: "#/components/schemas/InlineBillingAddress"
         user_address:
@@ -2878,12 +2890,16 @@ components:
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
         shipping_method_code:
           type: string
-          minLength: 1
+          nullable: true
+          description: Shipping method code. Optional when the basket does not require shipping; omitted/blank/null resolves to no-shipping-required.
         shipping_charge:
           type: object
           additionalProperties: {}
         shipping_address:
-          $ref: "#/components/schemas/InlineShippingAddressRequest"
+          allOf:
+            - $ref: "#/components/schemas/InlineShippingAddressRequest"
+          nullable: true
+          description: Inline shipping address. Required for baskets that require shipping unless user_address is supplied; optional (and ignored when partial/invalid) for non-shipping baskets.
         billing_address:
           $ref: "#/components/schemas/InlineBillingAddressRequest"
         user_address:

@@ -29,8 +29,7 @@
       "is_default": false
     },
     "fulfilment_warning": null,
-    "fulfilment_warning_detail": null,
-    "pickup_address": null
+    "fulfilment_warning_detail": null
   },
   {
     "code": "SelfPickup",
@@ -62,20 +61,6 @@
       "is_default": false
     },
     "fulfilment_warning": null,
-    "fulfilment_warning_detail": null,
-    "pickup_address": {
-      "id": 7,
-      "line1": "Near WH",
-      "city": "Dar es Salaam",
-      "location": {
-        "type": "Point",
-        "coordinates": [
-          39.219,
-          -6.801
-        ]
-      },
-      "distance_km": 1.24,
-      "is_default": false
-    }
+    "fulfilment_warning_detail": null
   }
 ]

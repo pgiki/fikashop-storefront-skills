@@ -1,4 +1,4 @@
-<!-- synced from fikashop-api/docs/storefront-integration.md @ 49b26d1e846ba3c237464cb5c9c95851aff886b1 — run scripts/sync-integration-doc.sh to refresh -->
+<!-- synced from fikashop-api/docs/storefront-integration.md @ 1489c67236ffa2ee4398ab280dbd8f07805ca992 — run scripts/sync-integration-doc.sh to refresh -->
 
 # Fikashop API — Third-Party Storefront Integration Guide
 
@@ -1574,7 +1574,7 @@ HTTP/1.1 200 OK
     },
     "is_discounted": false,
     "kind": "pickup",
-    "pickup_address": {
+    "fulfilment_address": {
       "id": 7,
       "line1": "Near WH",
       "city": "Dar es Salaam",
@@ -1658,6 +1658,8 @@ Send `shipping_address` for a new or guest address. For a saved address, send `u
 ### 7.7 Shipping method defaults and delivery notes
 
 - Use `shipping_method_code: "no-shipping-required"` for pickup-only or digital-only baskets when no delivery method applies.
+- For baskets where `is_shipping_required` is `false`, both `shipping_method_code` and `shipping_address` are optional at checkout: an omitted, blank, or `null` method resolves to `no-shipping-required`, and a missing, `null`, empty, or partial address is ignored. A valid supplied address is still stored on the order.
+- For baskets where `is_shipping_required` is `true`, send a `shipping_address` (or `user_address`); omitting both returns a `shipping_address` validation error.
 - For delivery methods, offer driver instructions in `shipping_address.notes`; pickup and `no-shipping-required` flows may not need them.
 
 ### 7.8 Fulfilment warehouse and overflow warnings
@@ -1666,17 +1668,16 @@ Partners with several warehouses (branches) fulfil each order from **one** wareh
 
 | Field | Shape | Client behavior |
 |-------|-------|-----------------|
-| `fulfilment_address` | `{ id, line1, city, location{Point}, distance_km, is_default }` | Warehouse fulfilling the order. Show on courier methods ("Ships from …"). |
-| `pickup_address` | Same block, only on `SelfPickup` | Show instead of a generic pickup label, e.g. `"Near WH · 1.2 km"`. `distance_km` is warehouse→customer. |
+| `fulfilment_address` | `{ id, line1, city, location{Point}, distance_km, is_default }` | Warehouse fulfilling the order. Show on courier methods ("Ships from …") and on `SelfPickup` as the pickup point, e.g. `"Near WH · 1.2 km"`. `distance_km` is warehouse→customer. |
 | `fulfilment_warning` | Human string or `null` | **Warn-only — checkout proceeds.** Render under the selected method when present. |
 | `fulfilment_warning_detail` | `{ code: "overflow", message, chosen_address_id, short_stockrecord_ids }` or `null` | Prefer `message` over `fulfilment_warning`; use `code` for branching, never for display copy. |
 
 Rules for third-party clients:
 
-1. All four fields are **optional** — absent on legacy single-address quotes. Treat them as nullable and never crash when missing.
+1. All three fields are **optional** — absent on legacy single-address quotes. Treat them as nullable and never crash when missing.
 2. When no single warehouse holds the whole basket, the API overflows the **whole order** to the next-closest warehouse with stock and sets the warning. Do **not** block checkout on it; there are no split shipments.
 3. The warehouse is chosen at quote time and frozen at placement (it drives courier pickup and invoices). Re-quote if the basket changes.
-4. `DineIn` stays pinned to the primary address; only `SelfPickup` exposes `pickup_address`.
+4. `DineIn` stays pinned to the primary address; on `SelfPickup`, `fulfilment_address` is the warehouse where the shopper collects the goods.
 5. Full machine-readable contract: the generated OpenAPI document (`openapi.yaml` in the API repository; the integrator skill pack pins a checked subset as `contracts/openapi-storefront.yaml`) and `POST /shop/api/basket/shipping-methods/`.
 
 ---
@@ -1801,9 +1802,9 @@ Send `X-Partner-Id: {PARTNER_ID}` on this request (and on [§8](#8-payment-metho
 Required concepts:
 
 - `basket` — open basket **id** (integer) from `GET /shop/api/basket/` or `basket_id` from `GET /shop/api/start-session/`
-- `shipping_address` — inline object (ISO-2 `country`, e.g. `"TZ"`); **omit when `user_address` is set** and the saved row is complete ([§7.6](#76-user_address-at-checkout))
+- `shipping_address` — inline object (ISO-2 `country`, e.g. `"TZ"`); required when the basket requires shipping unless `user_address` is set ([§7.6](#76-user_address-at-checkout)); optional and ignored when partial/invalid for non-shipping baskets ([§7.7](#77-shipping-method-defaults-and-delivery-notes))
 - `user_address` — optional saved address id; when set without `shipping_address`, the API fills shipping from the address book
-- `shipping_method_code` — from [§7.3](#73-shipping-methods-for-basket); use `no-shipping-required` when appropriate
+- `shipping_method_code` — from [§7.3](#73-shipping-methods-for-basket); use `no-shipping-required` when appropriate, and omit it for non-shipping baskets to default to `no-shipping-required`
 - `payment` — one enabled method; use `method_type` as the object key, `variant` = payment method `code`, `input_fields` from [§8](#8-payment-methods)
 
 `pay_balance` defaults to `true` when omitted.
